@@ -45,3 +45,5 @@ AutoGrid automatically generates CRUD interfaces for Doctrine entities.
 *   **PHP 8.1+**
 *   **Symfony 6.4+**
 *   **Frameworks**: Default templates use Bootstrap 5. You can build your own template and use it with AutoGrid. See [templates](./docs/templates.md) for custom framework configuration.
+
+The package also includes a portable agent skill. See [agent skill setup](./docs/installation.md#agent-skill) for manual use and optional Composer plugin or Symfony AI Mate discovery.

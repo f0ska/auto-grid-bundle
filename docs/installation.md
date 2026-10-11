@@ -42,6 +42,16 @@ public function list(AutoGridFactory $factory): Response
 }
 ```
 
+## Agent skill
+
+The package includes `skills/autogrid/SKILL.md` and its local references. Plain Composer installation delivers these files; it does not make an agent load them automatically.
+
+- **Manual use:** point your agent at `vendor/f0ska/auto-grid-bundle/skills/autogrid/SKILL.md`, or copy the entire `autogrid` directory into its skill directory. Keep `references/` alongside `SKILL.md`.
+- **Composer plugin discovery:** the package declares `extra.ai-agent-skill`. Consumers using [netresearch/composer-agent-skill-plugin](https://github.com/netresearch/composer-agent-skill-plugin) can discover it through that plugin. Install and allow the plugin in the consuming project only after reviewing its trust and configuration requirements.
+- **Symfony AI Mate:** the package declares `extra.ai-mate.skills: ["skills"]`. A consuming application's Mate extension discovery can copy the `autogrid` child directory, including its references. Follow [Mate extension setup](https://symfony.com/doc/current/ai/components/mate/creating-extensions.html) and [Mate skills configuration](https://symfony.com/doc/current/ai/components/mate/skills.html); Mate is optional and is not a bundle runtime dependency.
+
+The skill covers integration and customization of the installed bundle. It does not authorize dependency installation, deployment, database writes, or commits.
+
 ---
 
 [Configuration](./global-configuration.md) | [Attributes](./attributes.md) | [Customization](./customization.md)

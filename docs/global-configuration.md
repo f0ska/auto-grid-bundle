@@ -12,7 +12,7 @@ f0ska_auto_grid:
 
     # --- Template Configuration ---
     template:
-        theme: '@@F0skaAutoGrid/bootstrap_5' # Main theme for the grid.
+        theme: '@F0skaAutoGrid/bootstrap_5' # Main theme for the grid.
         base: 'base.html.twig'               # Your app's base template.
         icons: '@F0skaAutoGrid/_icons.html.twig' # Icon set template.
         form_themes:

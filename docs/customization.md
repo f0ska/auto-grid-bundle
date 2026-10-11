@@ -15,7 +15,7 @@ Configure default templates in `f0ska_auto_grid.yaml`.
 ```yaml
 f0ska_auto_grid:
     template:
-        theme: '@@F0skaAutoGrid/bootstrap_5'
+        theme: '@F0skaAutoGrid/bootstrap_5'
         base: 'base.html.twig'
         form_themes: ['bootstrap_5_layout.html.twig']
         grid:
@@ -33,7 +33,7 @@ admin_users:
     path: /admin/users
     controller: App\Controller\AdminController::users
     defaults:
-        _autogrid_theme: '@@App/autogrid/custom_theme'
+        _autogrid_theme: '@App/autogrid/custom_theme' # Requires the App Twig namespace.
         _autogrid_form_themes: ['custom_form_layout.html.twig']
 ```
 
