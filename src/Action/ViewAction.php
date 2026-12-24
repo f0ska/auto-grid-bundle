@@ -12,19 +12,17 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Access\GridAccess;
-use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Event\EntityEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\RecordLoader;
 
 final class ViewAction extends AbstractEntityAction
 {
     public function __construct(
-        EntityBuilder $entityBuilder,
-        GridAccess $access,
+        RecordLoader $recordLoader,
         private readonly GridEventDispatcher $events
     ) {
-        parent::__construct($entityBuilder, $access);
+        parent::__construct($recordLoader);
     }
 
     public function execute(GridContext $grid): ActionResult

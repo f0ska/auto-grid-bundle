@@ -25,8 +25,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\Positive;
-use Symfony\Component\Validator\Constraints\Type;
 
 /**
  * @internal
@@ -91,7 +89,7 @@ final class EntityFormBuilder
             'ids',
             CollectionType::class,
             [
-                'entry_options' => ['constraints' => [new NotBlank(), new Type(type: 'digit'), new Positive()]],
+                'entry_options' => ['constraints' => [new NotBlank()], 'trim' => false],
                 'allow_add' => true,
             ]
         );
@@ -135,7 +133,7 @@ final class EntityFormBuilder
         $builder->add(
             'id',
             HiddenType::class,
-            ['constraints' => [new NotBlank(), new Type(type: 'digit'), new Positive()]]
+            ['constraints' => [new NotBlank()], 'trim' => false]
         );
 
         return $builder->getForm();
@@ -160,7 +158,7 @@ final class EntityFormBuilder
                 ) {
                     continue;
                 }
-                if ($field->kind === FieldKind::Scalar && $field->fieldMapping?->id) {
+                if ($field->name === $grid->definition->identifier->property) {
                     $builder->remove($field->name);
                     continue;
                 }

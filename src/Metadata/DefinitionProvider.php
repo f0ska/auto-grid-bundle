@@ -39,6 +39,7 @@ use F0ska\AutoGridBundle\Definition\ActionRouteDefinition;
 use F0ska\AutoGridBundle\Definition\AdvancedFilterDefinition;
 use F0ska\AutoGridBundle\Definition\ButtonDisplay;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
+use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use F0ska\AutoGridBundle\Definition\FieldsetDefinition;
 use F0ska\AutoGridBundle\Definition\HtmlClasses;
 use F0ska\AutoGridBundle\Definition\RowActionRule;
@@ -83,12 +84,12 @@ final class DefinitionProvider
     private function build(string $entityClass): EntityDefinition
     {
         $metadata = $this->entityManager->getClassMetadata($entityClass);
-        $identifier = $this->fieldBuilder->buildIdentifier($metadata);
+        $identifier = EntityIdentifier::create($metadata, $this->entityManager);
         if ($identifier === null) {
             throw new InvalidDefinitionException(
                 $metadata->getName(),
                 implode(', ', $metadata->getIdentifierFieldNames()),
-                'a composite key is not supported.'
+                'a composite key and a key whose Doctrine type has an SQL conversion are not supported.'
             );
         }
 
@@ -237,7 +238,12 @@ final class DefinitionProvider
         $actions = [];
         foreach ($attributes as $attribute) {
             $code = u($attribute->code ?? $attribute->name)->snake()->toString();
-            $actions[$code] = new SelectableAction($attribute->name, $code, $attribute->role);
+            $actions[$code] = new SelectableAction(
+                $attribute->name,
+                $code,
+                $attribute->role,
+                $attribute instanceof ExportAction && $attribute->full
+            );
         }
 
         return $actions;

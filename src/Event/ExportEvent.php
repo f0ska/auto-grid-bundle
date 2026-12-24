@@ -34,6 +34,9 @@ final class ExportEvent extends AbstractGridEvent
         return $this->code;
     }
 
+    /**
+     * Returns a query for the entities to export, in their order; use addSelect() to select more.
+     */
     public function getQueryBuilder(): QueryBuilder
     {
         return $this->queryBuilder;

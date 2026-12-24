@@ -123,26 +123,6 @@ final class FieldDefinitionBuilder
     }
 
     /**
-     * Returns null if the entity has a composite key.
-     */
-    public function buildIdentifier(ClassMetadata $metadata): ?EntityIdentifier
-    {
-        if ($metadata->isIdentifierComposite) {
-            return null;
-        }
-
-        $property = $metadata->getSingleIdentifierFieldName();
-        if ($metadata->hasAssociation($property)) {
-            $target = $this->entityManager->getClassMetadata($metadata->getAssociationTargetClass($property));
-            $type = $this->buildIdentifier($target)?->type;
-        } else {
-            $type = $metadata->getTypeOfField($property);
-        }
-
-        return $type === null ? null : new EntityIdentifier($metadata->getName(), $property, $type);
-    }
-
-    /**
      * @return list<PermissionRule>
      */
     public function buildPermissions(AttributeList $attributes): array
@@ -201,7 +181,7 @@ final class FieldDefinitionBuilder
         bool $allowedByDefault
     ): FieldDefinition {
         $target = $this->entityManager->getClassMetadata($metadata->getAssociationTargetClass($name));
-        $targetIdentifier = $this->buildIdentifier($target);
+        $targetIdentifier = EntityIdentifier::create($target, $this->entityManager);
         $toMany = $metadata->isCollectionValuedAssociation($name);
         $explicitType = $attributes->get(FormType::class)?->value;
 
@@ -288,6 +268,13 @@ final class FieldDefinitionBuilder
             $canSort = $subfield->canSort ?? $options->get(Sortable::class)?->allowed;
             $canFilter = $subfield->canFilter ?? $options->get(Filterable::class)?->enabled;
             $isToMany = $metadata->isCollectionValuedAssociation($association);
+            if ($isToMany) {
+                if ($subfield->canFilter || $options->get(Filterable::class)?->enabled) {
+                    $this->fail($metadata, $name, 'a field behind a to-many association cannot be filtered.');
+                }
+                // An index or a Filterable of the target serves the grid of the target.
+                $canFilter = false;
+            }
 
             yield $index => [
                 $subfield->position ?? $options->get(Position::class)->value ?? $defaultPosition,

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use F0ska\AutoGridBundle\Form\FilterValueMapper;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use F0ska\AutoGridBundle\Service\FormFacade;
@@ -22,6 +23,7 @@ final class FilterAction extends AbstractAction
 {
     public function __construct(
         private readonly FormFacade $formFacade,
+        private readonly FilterValueMapper $valueMapper,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
@@ -34,7 +36,7 @@ final class FilterAction extends AbstractAction
         foreach ($this->formFacade->buildFilterForms($grid) as $fieldName => $form) {
             $form->handleRequest($request);
             if ($form->isSubmitted()) {
-                $filter[$fieldName] = $form->get($fieldName)->getViewData();
+                $filter[$fieldName] = $this->valueMapper->read($form->get($fieldName));
             }
         }
 

@@ -14,8 +14,10 @@ namespace F0ska\AutoGridBundle\Request;
 
 use DateTimeInterface;
 use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use Stringable;
 
 /**
  * Filter values by field name, as texts or lists of texts.
@@ -40,22 +42,26 @@ final class FilterParameter implements ActionParameterInterface
 
         $filter = [];
         foreach ($value as $name => $fieldValue) {
-            $type = $grid->fields[$name]->fieldMapping->type ?? null;
+            $field = $grid->fields[$name] ?? null;
+            $identifier = $field === null ? null : $grid->definition->findIdentifier($field);
+            $type = $field?->fieldMapping?->type;
+            $toText = fn(mixed $item): ?string => $this->toText($item, $identifier, $type, (string) $name);
             $filter[$name] = is_array($fieldValue)
                 ? array_filter(
-                    array_map(fn(mixed $item): ?string => $this->toText($item, $type, (string) $name), $fieldValue),
+                    array_map($toText, $fieldValue),
                     static fn(?string $item): bool => $item !== null
                 )
-                : $this->toText($fieldValue, $type, (string) $name);
+                : $toText($fieldValue);
         }
 
         return $filter;
     }
 
     /**
+     * @param EntityIdentifier|null $identifier Identifier whose values the field has.
      * @param string|null $type Doctrine type of the field.
      */
-    private function toText(mixed $value, ?string $type, string $name): ?string
+    private function toText(mixed $value, ?EntityIdentifier $identifier, ?string $type, string $name): ?string
     {
         if ($value === null) {
             return null;
@@ -66,14 +72,29 @@ final class FilterParameter implements ActionParameterInterface
         if (is_scalar($value)) {
             return (string) $value;
         }
+        if ($identifier !== null && is_object($value)) {
+            $text = $identifier->format(
+                $identifier->normalize($value, $this->entityManager),
+                $this->entityManager
+            );
+            if ($text !== '') {
+                return $text;
+            }
+        }
         if ($value instanceof DateTimeInterface && $type !== null) {
             return $this->entityManager->getConnection()->convertToDatabaseValue($value, $type);
         }
         if (is_object($value) && !$this->entityManager->getMetadataFactory()->isTransient($value::class)) {
-            $identifier = $this->entityManager->getClassMetadata($value::class)->getIdentifierValues($value);
-            if ($identifier !== []) {
-                return (string) reset($identifier);
+            $identifier = EntityIdentifier::create(
+                $this->entityManager->getClassMetadata($value::class),
+                $this->entityManager
+            );
+            $text = $identifier?->toString($value, $this->entityManager) ?? '';
+            if ($text !== '') {
+                return $text;
             }
+        } elseif ($value instanceof Stringable) {
+            return (string) $value;
         }
 
         throw new InvalidGridParameterException(sprintf(

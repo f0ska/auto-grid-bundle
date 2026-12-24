@@ -81,11 +81,17 @@ final readonly class FieldDefinition
         if ($sortable && !$this->canBeOrdered()) {
             $this->fail('a to-many field and a virtual field without DQL cannot be sortable.');
         }
-        if ($filter !== null && $kind === FieldKind::Virtual) {
-            $this->fail('a virtual field cannot be filtered.');
+        if ($dql !== null && $toMany) {
+            $this->fail('a virtual field with DQL needs a to-one association, because it has one value for a record.');
+        }
+        if ($filter !== null && !$this->canBeFiltered()) {
+            $this->fail('a virtual field and a field behind a to-many association cannot be filtered.');
         }
         if ($filter !== null && $kind === FieldKind::Association && $target->identifier === null) {
-            $this->fail(sprintf('it cannot be filtered, because "%s" has a composite key.', $target->entityClass));
+            $this->fail(sprintf(
+                'it cannot be filtered, because "%s" has a composite key or an identifier with an SQL conversion.',
+                $target->entityClass
+            ));
         }
     }
 
@@ -95,6 +101,14 @@ final readonly class FieldDefinition
     public function canBeOrdered(): bool
     {
         return !$this->toMany && ($this->kind !== FieldKind::Virtual || $this->dql !== null);
+    }
+
+    /**
+     * Whether a filter or a search can use the field.
+     */
+    public function canBeFiltered(): bool
+    {
+        return $this->kind !== FieldKind::Virtual && !($this->toMany && $this->kind === FieldKind::AssociatedSubfield);
     }
 
     private function fail(string $reason): never

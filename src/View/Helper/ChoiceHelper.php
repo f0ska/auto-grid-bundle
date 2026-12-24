@@ -12,11 +12,12 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\View\Helper;
 
+use BackedEnum;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Service\FieldDisplayService;
+use Stringable;
 use Symfony\Component\Form\ChoiceList\View\ChoiceView;
-use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -27,7 +28,6 @@ final class ChoiceHelper
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
-        private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly FieldDisplayService $fieldDisplay
     ) {
     }
@@ -45,8 +45,7 @@ final class ChoiceHelper
         }
         $result = [];
         foreach ($values as $value) {
-            $key = $this->resolveKey($value);
-            $choice = $this->getSelectedChoice($field, $grid, $key);
+            $choice = $this->getSelectedChoice($field, $grid, $value);
             if ($choice) {
                 $label = $choice->label;
                 if ($label instanceof TranslatableInterface) {
@@ -70,8 +69,7 @@ final class ChoiceHelper
         }
         $result = [];
         foreach ($values as $value) {
-            $key = $this->resolveKey($value);
-            $choice = $this->getSelectedChoice($field, $grid, $key);
+            $choice = $this->getSelectedChoice($field, $grid, $value);
             if ($choice) {
                 $result[] = $choice->value;
             }
@@ -79,30 +77,33 @@ final class ChoiceHelper
         return $result;
     }
 
-    private function resolveKey(mixed $value): mixed
+    private function getSelectedChoice(FieldDefinition $field, GridContext $grid, mixed $value): ?ChoiceView
     {
+        $choices = $this->fieldDisplay->get($grid)[$field->name]['choices'] ?? [];
         if (is_object($value)) {
-            if (enum_exists($value::class)) {
-                return $value->value;
+            foreach ($choices as $choice) {
+                if ($choice->data === $value) {
+                    return $choice;
+                }
             }
-
-            return $this->propertyAccessor->isReadable($value, 'id')
-                ? $this->propertyAccessor->getValue($value, 'id')
-                : (string) $value;
+            if ($value instanceof BackedEnum) {
+                $value = $value->value;
+            } elseif ($value instanceof Stringable) {
+                $value = (string) $value;
+            } else {
+                return null;
+            }
         }
-        return $value;
-    }
 
-    private function getSelectedChoice(FieldDefinition $field, GridContext $grid, mixed $key): ?ChoiceView
-    {
-        $type = gettype($key);
-        foreach ($this->fieldDisplay->get($grid)[$field->name]['choices'] ?? [] as $choice) {
-            $value = $choice->value;
-            settype($value, $type);
-            if ($value === $key) {
+        $type = gettype($value);
+        foreach ($choices as $choice) {
+            $choiceValue = $choice->value;
+            settype($choiceValue, $type);
+            if ($choiceValue === $value) {
                 return $choice;
             }
         }
+
         return null;
     }
 }

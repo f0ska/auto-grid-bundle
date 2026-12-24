@@ -12,10 +12,12 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\GridQueryBuilder;
+use F0ska\AutoGridBundle\Definition\SelectableAction;
 use F0ska\AutoGridBundle\Event\ExportEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Grid\GridState;
+use F0ska\AutoGridBundle\Query\GridQueryFactory;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -24,7 +26,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final class ExportAction extends AbstractAction
 {
     public function __construct(
-        private readonly GridQueryBuilder $gridQueryBuilder,
+        private readonly GridQueryFactory $queryFactory,
         private readonly FormFacade $formFacade,
         private readonly RequestStack $requestStack,
         private readonly GridEventDispatcher $events,
@@ -41,7 +43,12 @@ final class ExportAction extends AbstractAction
         }
 
         $code = $form->get('code')->getData();
-        $event = new ExportEvent($code, $this->gridQueryBuilder->buildGenericParts($grid), $grid);
+        $isFull = array_any(
+            $grid->definition->exportActions,
+            static fn(SelectableAction $action): bool => $action->code === $code && $action->full
+        );
+        $builder = $this->queryFactory->createBuilder($isFull ? $grid->with(state: new GridState()) : $grid);
+        $event = new ExportEvent($code, $builder, $grid);
         $grid = $this->events->dispatch($event, ExportEvent::EVENT_NAME, $code);
 
         return ActionResult::response(

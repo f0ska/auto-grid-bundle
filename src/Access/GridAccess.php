@@ -257,7 +257,10 @@ final class GridAccess
         return $this->resolve($definition->permissions, $action, $gridId, $definition->allowedByDefault);
     }
 
-    private function isRowGranted(GridContext $grid, string $action, object $entity): bool
+    /**
+     * Whether the row action rules allow an action for a record, without regard to the action itself.
+     */
+    public function isRowGranted(GridContext $grid, string $action, object $entity): bool
     {
         foreach ($grid->definition->rowActionRules as $rule) {
             if (

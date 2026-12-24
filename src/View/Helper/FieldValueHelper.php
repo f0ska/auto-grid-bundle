@@ -51,16 +51,6 @@ final class FieldValueHelper
         return $this->getPropertyValue($object, $property);
     }
 
-    public function setValue(object $entity, FieldDefinition $field, mixed $value): void
-    {
-        $object = $entity;
-        $property = $field->property;
-        if ($field->parent !== null) {
-            $object = $this->getPropertyValue($entity, $field->parent);
-        }
-        $this->setPropertyValue($object, $property, $value);
-    }
-
     private function getPropertyValue(object $object, string $property): mixed
     {
         try {
@@ -68,18 +58,6 @@ final class FieldValueHelper
         } catch (ExceptionInterface $exception) {
             throw new RenderException(
                 sprintf('Invalid property "%s" in class "%s"', $property, get_class($object)),
-                previous: $exception
-            );
-        }
-    }
-
-    private function setPropertyValue(object $object, string $property, mixed $value): void
-    {
-        try {
-            $this->propertyAccessor->setValue($object, $property, $value);
-        } catch (ExceptionInterface $exception) {
-            throw new RenderException(
-                sprintf('Unable to set property "%s" in class "%s"', $property, get_class($object)),
                 previous: $exception
             );
         }

@@ -12,6 +12,13 @@ services:
             - '../src/Request/GridRequest.php'
             - '../src/Request/*Parameter.php'
 
+    F0ska\AutoGridBundle\Query\:
+        resource: '../src/Query/*.php'
+        exclude:
+            - '../src/Query/{BuilderState,DqlFragment,NameSequence,RecordList}.php'
+
+    F0ska\AutoGridBundle\Form\FilterValueMapper: ~
+
     F0ska\AutoGridBundle\View\Helper\:
         resource: '../src/View/Helper/*'
 

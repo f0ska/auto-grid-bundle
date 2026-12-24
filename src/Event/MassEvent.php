@@ -22,7 +22,7 @@ final class MassEvent extends AbstractGridEvent
 
     /**
      * @param string $code
-     * @param int[] $ids
+     * @param list<mixed> $ids
      */
     public function __construct(
         private readonly string $code,
@@ -38,7 +38,7 @@ final class MassEvent extends AbstractGridEvent
     }
 
     /**
-     * @return int[]
+     * @return list<mixed> Identifiers of records in the scope for which the row rules allow the action.
      */
     public function getIds(): array
     {

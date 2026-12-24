@@ -17,10 +17,14 @@ namespace F0ska\AutoGridBundle\Definition;
  */
 final readonly class SelectableAction
 {
+    /**
+     * @param bool $full Whether an export contains all records of the scope instead of those that the grid shows.
+     */
     public function __construct(
         public string $name,
         public string $code,
-        public ?string $role = null
+        public ?string $role = null,
+        public bool $full = false
     ) {
     }
 }

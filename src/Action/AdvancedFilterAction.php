@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
+use F0ska\AutoGridBundle\Form\FilterValueMapper;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use F0ska\AutoGridBundle\Service\FormFacade;
@@ -23,6 +24,7 @@ final class AdvancedFilterAction extends AbstractAction
 {
     public function __construct(
         private readonly FormFacade $formFacade,
+        private readonly FilterValueMapper $valueMapper,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
@@ -38,7 +40,7 @@ final class AdvancedFilterAction extends AbstractAction
         $filter = [];
         if ($form->isSubmitted()) {
             foreach ($form->all() as $field) {
-                $filter[$field->getName()] = $field->getViewData();
+                $filter[$field->getName()] = $this->valueMapper->read($field);
             }
         }
 

@@ -12,10 +12,13 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Request;
 
+use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\Filter\AssociationCondition;
+use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\InCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
 
@@ -26,7 +29,16 @@ use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
  */
 final class StateValidator
 {
+    /** Conditions that compare a field with whole values. */
+    private const array COMPARISONS = [
+        AssociationCondition::class,
+        ExactCondition::class,
+        InCondition::class,
+        RangeCondition::class,
+    ];
+
     public function __construct(
+        private readonly EntityManagerInterface $entityManager,
         private readonly GridAccess $access,
         private readonly StateNormalizer $normalizer
     ) {
@@ -54,6 +66,15 @@ final class StateValidator
             }
             if (is_array($value) && !$this->acceptsList($field)) {
                 $this->fail('invalid filter value for field "%s"', $name);
+            }
+            $identifier = $grid->definition->findIdentifier($field);
+            if ($identifier !== null && in_array($field->filter->condition, self::COMPARISONS, true)) {
+                foreach ((array) $value as $text) {
+                    // A range may leave out one of its limits.
+                    if ($text !== '' || $field->filter->condition !== RangeCondition::class) {
+                        $identifier->parse($text, $this->entityManager);
+                    }
+                }
             }
         }
     }

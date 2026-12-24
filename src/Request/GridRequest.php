@@ -21,11 +21,13 @@ final readonly class GridRequest
 {
     /**
      * @param array<array-key, mixed> $parameters Values as received.
+     * @param bool $isReceived Whether the present request asks for it, and not the stored navigation or the controller.
      */
     public function __construct(
         public string $gridId,
         public string $action,
-        public array $parameters
+        public array $parameters,
+        public bool $isReceived = false
     ) {
     }
 }

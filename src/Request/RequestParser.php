@@ -63,7 +63,7 @@ final class RequestParser
             throw new InvalidGridParameterException('Bad request');
         }
 
-        return new GridRequest($data[0], $data[1], $data[2]);
+        return new GridRequest($data[0], $data[1], $data[2], true);
     }
 
     /**

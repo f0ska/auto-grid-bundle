@@ -12,14 +12,31 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Request;
 
+use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
 
+/**
+ * Identifier of a record in its string form; the controller may also give the record or the value itself.
+ */
 final class IdParameter implements ActionParameterInterface
 {
-    use PositiveIntegerTrait;
-
-    public function normalize(mixed $value, GridContext $grid): int
+    public function __construct(private readonly EntityManagerInterface $entityManager)
     {
-        return $this->toPositiveInteger($value, 'id');
+    }
+
+    public function normalize(mixed $value, GridContext $grid): string
+    {
+        $identifier = $grid->definition->identifier;
+        if (is_string($value)) {
+            $identifier->parse($value, $this->entityManager);
+
+            return $value;
+        }
+        if ($value === null) {
+            throw new InvalidGridParameterException('Invalid request parameter: invalid identifier');
+        }
+
+        return $identifier->format($identifier->normalize($value, $this->entityManager), $this->entityManager);
     }
 }

@@ -12,12 +12,12 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Chooses the page to show after a record was saved.
@@ -27,7 +27,7 @@ final class SaveRedirect
     public function __construct(
         private readonly GridAccess $access,
         private readonly GridUrlGenerator $urlGenerator,
-        private readonly PropertyAccessorInterface $propertyAccessor
+        private readonly EntityManagerInterface $entityManager
     ) {
     }
 
@@ -49,7 +49,7 @@ final class SaveRedirect
         ];
         foreach ($actions as $action) {
             if (is_string($action) && $action !== '' && $this->access->isRequestGranted($grid, $action)) {
-                $id = $this->propertyAccessor->getValue($entity, $grid->definition->identifier->property);
+                $id = $grid->definition->identifier->toString($entity, $this->entityManager);
 
                 return new RedirectResponse($this->urlGenerator->generate($grid, $action, ['id' => $id]));
             }

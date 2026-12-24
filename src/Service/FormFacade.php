@@ -16,6 +16,7 @@ use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Builder\FilterFormBuilder;
 use F0ska\AutoGridBundle\Builder\SearchFormBuilder;
+use F0ska\AutoGridBundle\Form\FilterValueMapper;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\Form\FormInterface;
 
@@ -28,6 +29,7 @@ final class FormFacade
         private readonly EntityFormBuilder $entityFormBuilder,
         private readonly FilterFormBuilder $filterFormBuilder,
         private readonly SearchFormBuilder $searchFormBuilder,
+        private readonly FilterValueMapper $valueMapper,
         private readonly GridAccess $access
     ) {
     }
@@ -71,7 +73,7 @@ final class FormFacade
                 $form = $this->filterFormBuilder->buildSingleFieldFilterForm($field->name, $grid);
                 $value = $grid->state->get('filter')[$field->name] ?? null;
                 if ($value !== null && $grid->action !== 'filter' && !$form->isSubmitted()) {
-                    $form->get($field->name)->submit($value);
+                    $this->valueMapper->write($form->get($field->name), $field, $value);
                 }
                 $forms[$field->name] = $form;
             }
@@ -93,7 +95,7 @@ final class FormFacade
         foreach ($form->all() as $field) {
             $value = $grid->state->get('filter')[$field->getName()] ?? null;
             if ($value !== null && $grid->action !== 'advanced_filter' && !$form->isSubmitted()) {
-                $field->submit($value);
+                $this->valueMapper->write($field, $grid->fields[$field->getName()], $value);
             }
         }
 

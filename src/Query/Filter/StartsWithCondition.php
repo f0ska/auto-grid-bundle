@@ -15,9 +15,14 @@ namespace F0ska\AutoGridBundle\Query\Filter;
 use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
 
 final class StartsWithCondition implements FilterConditionInterface
 {
+    public function __construct(private readonly QueryBuilderHelper $helper)
+    {
+    }
+
     public function buildExpression(
         QueryBuilder $builder,
         string $path,
@@ -25,9 +30,6 @@ final class StartsWithCondition implements FilterConditionInterface
         mixed $value,
         GridContext $grid
     ): mixed {
-        $parameter = uniqid('param');
-        $builder->setParameter($parameter, $value . '%');
-
-        return $builder->expr()->like($path, ':' . $parameter);
+        return $this->helper->like($builder, $path, (string) $value, true);
     }
 }

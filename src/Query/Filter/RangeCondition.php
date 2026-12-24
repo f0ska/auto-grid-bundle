@@ -15,12 +15,17 @@ namespace F0ska\AutoGridBundle\Query\Filter;
 use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
 
 /**
  * Compares with the values "from" and "to", each of which may be missing.
  */
 final class RangeCondition implements FilterConditionInterface
 {
+    public function __construct(private readonly QueryBuilderHelper $helper)
+    {
+    }
+
     public function buildExpression(
         QueryBuilder $builder,
         string $path,
@@ -29,15 +34,13 @@ final class RangeCondition implements FilterConditionInterface
         GridContext $grid
     ): mixed {
         $expressions = [];
-        foreach (['from' => 'gte', 'to' => 'lte'] as $key => $comparison) {
-            $limit = $value[$key] ?? '';
-            if ($limit !== '') {
-                $parameter = uniqid('param');
-                $builder->setParameter($parameter, $limit);
-                $expressions[] = $builder->expr()->$comparison($path, ':' . $parameter);
+        foreach (['from' => '>=', 'to' => '<='] as $limit => $operator) {
+            if (($value[$limit] ?? '') !== '') {
+                $parameter = $this->helper->bindFor($builder, $path, $value[$limit]);
+                $expressions[] = sprintf('%s %s %s', $path, $operator, $parameter);
             }
         }
 
-        return $expressions === [] ? null : $builder->expr()->andX(...$expressions);
+        return $expressions === [] ? null : implode(' AND ', $expressions);
     }
 }

@@ -13,11 +13,10 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
-use F0ska\AutoGridBundle\Access\GridAccess;
-use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Event\DeleteEvent;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\RecordLoader;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -26,15 +25,14 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final class DeleteAction extends AbstractEntityAction
 {
     public function __construct(
-        EntityBuilder $entityBuilder,
-        GridAccess $access,
+        RecordLoader $recordLoader,
         private readonly EntityManagerInterface $entityManager,
         private readonly GridEventDispatcher $events,
         private readonly FormFacade $formFacade,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
-        parent::__construct($entityBuilder, $access);
+        parent::__construct($recordLoader);
     }
 
     public function execute(GridContext $grid): ActionResult
@@ -45,7 +43,7 @@ final class DeleteAction extends AbstractEntityAction
             throw new InvalidGridParameterException('Bad Request');
         }
 
-        $grid = $grid->with(state: $grid->state->with(['id' => (int) $form->get('id')->getData()]));
+        $grid = $grid->with(state: $grid->state->with(['id' => $form->get('id')->getData()]));
         $entity = $this->loadEntity($grid);
         $grid = $this->events->dispatch(new DeleteEvent($entity, $grid), DeleteEvent::EVENT_NAME);
 

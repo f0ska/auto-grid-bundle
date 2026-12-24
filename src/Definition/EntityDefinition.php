@@ -93,6 +93,21 @@ final readonly class EntityDefinition
         return $this->fields[$path] ?? $this->fields[str_replace('.', ':', $path)] ?? null;
     }
 
+    /**
+     * Returns the identifier whose values a field has: of the associated entity or of the entity that has the field.
+     */
+    public function findIdentifier(FieldDefinition $field): ?EntityIdentifier
+    {
+        if ($field->target !== null) {
+            return $field->target->identifier;
+        }
+        $identifier = $field->parent === null
+            ? $this->identifier
+            : ($this->fields[$field->parent] ?? null)?->target?->identifier;
+
+        return $identifier?->property === $field->property && $field->kind !== FieldKind::Virtual ? $identifier : null;
+    }
+
     private function checkFieldReferences(): void
     {
         foreach ($this->defaultOrder as $name => $direction) {
@@ -116,8 +131,11 @@ final readonly class EntityDefinition
                 if (!isset($this->fields[$name])) {
                     $this->fail($field->name, sprintf('unknown additional filter field "%s".', $name));
                 }
-                if ($this->fields[$name]->kind === FieldKind::Virtual) {
-                    $this->fail($field->name, sprintf('additional filter field "%s" is virtual.', $name));
+                if (!$this->fields[$name]->canBeFiltered()) {
+                    $this->fail($field->name, sprintf(
+                        'additional filter field "%s" is virtual or behind a to-many association.',
+                        $name
+                    ));
                 }
             }
         }
@@ -128,6 +146,9 @@ final readonly class EntityDefinition
         $field = $this->findField($path);
         if ($field === null) {
             [$association, $property] = explode('.', str_replace(':', '.', $path), 2) + [1 => ''];
+            if ($this->fields[$association]->toMany ?? false) {
+                $this->fail($path, 'a field behind a to-many association cannot be searched.');
+            }
             $target = $this->fields[$association]->target ?? null;
             if ($target === null || ($target->fields !== null && !in_array($property, $target->fields, true))) {
                 $this->fail($path, 'the search names an unknown field.');
@@ -136,11 +157,14 @@ final readonly class EntityDefinition
             return;
         }
 
-        if ($field->kind === FieldKind::Virtual) {
-            $this->fail($path, 'a virtual field cannot be searched.');
+        if ($field->kind === FieldKind::Virtual || $field->toMany) {
+            $this->fail($path, 'a virtual field, a to-many association and a field behind one cannot be searched.');
         }
-        if ($field->kind === FieldKind::Association && ($field->toMany || $field->target?->identifier === null)) {
-            $this->fail($path, 'a to-many association or one with a composite key cannot be searched, name its field.');
+        if ($field->kind === FieldKind::Association && $field->target?->identifier === null) {
+            $this->fail(
+                $path,
+                'an association with a composite key or an SQL conversion of its key cannot be searched, name its field.'
+            );
         }
     }
 

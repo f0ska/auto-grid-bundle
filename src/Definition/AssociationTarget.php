@@ -19,7 +19,7 @@ final readonly class AssociationTarget
 {
     /**
      * @param class-string $entityClass
-     * @param EntityIdentifier|null $identifier Null if the entity has a composite key.
+     * @param EntityIdentifier|null $identifier Null if the entity has a composite key or one with an SQL conversion.
      * @param mixed $label Value of the "choice_label" form option: property, callable or null for the string conversion.
      * @param list<string>|null $fields Names of fields that a query can compare; null if they are not known.
      * @param array<string, list<PermissionRule>> $permissions Rules by field name, of fields that have rules.

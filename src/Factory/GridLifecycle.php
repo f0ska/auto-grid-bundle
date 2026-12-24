@@ -42,6 +42,9 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class GridLifecycle
 {
+    /** Actions whose request belongs to the page of the action "grid". */
+    private const array GRID_PAGE_ACTIONS = ['filter', 'advanced_filter', 'search', 'export', 'mass'];
+
     public function __construct(
         #[AutowireLocator('autogrid.action', indexAttribute: 'key')]
         private readonly ContainerInterface $actions,
@@ -62,13 +65,21 @@ final class GridLifecycle
      */
     public function run(GridContext $grid, Request $request): AutoGrid
     {
+        $gridRequest = new GridRequest($grid->id, $grid->action, $grid->initialParameters);
+        $failure = null;
         try {
-            $result = $this->customize($grid, $request);
+            $gridRequest = $this->chooseRequest($gridRequest, $request);
+        } catch (GridException $exception) {
+            $failure = $exception;
+        }
+        try {
+            $result = $this->customize($grid, $gridRequest, $failure);
             if ($result instanceof GridContext) {
                 $result = $this->execute($result);
             }
         } catch (GridException $exception) {
-            $result = $this->createError($this->events->releaseLastGrid($grid), $exception);
+            $lastGrid = $this->events->releaseLastGrid($grid)->with(action: $gridRequest->action);
+            $result = $this->createError($lastGrid, $exception);
         }
         $this->events->releaseLastGrid($grid);
 
@@ -86,23 +97,40 @@ final class GridLifecycle
     /**
      * Reads the state and lets listeners change the context; a listener may also end the request with a response.
      *
+     * @param GridException|null $failure Reason why the request could not be read; listeners run nevertheless.
+     *
      * @throws GridException
      */
-    private function customize(GridContext $grid, Request $request): GridContext|ActionResult
-    {
+    private function customize(
+        GridContext $grid,
+        GridRequest $gridRequest,
+        ?GridException $failure
+    ): GridContext|ActionResult {
         $definition = $grid->definition;
-        $failure = null;
-        try {
-            $gridRequest = $this->chooseRequest($grid, $request);
-            $grid = $grid->with(action: $gridRequest->action);
-            $grid = $grid->with(state: $this->stateNormalizer->createState($gridRequest->parameters, $grid));
-        } catch (GridException $exception) {
-            $failure = $exception;
-            $grid = $grid->with(message: $exception->getMessage());
+        $grid = $grid->with(action: $gridRequest->action);
+        if ($failure === null) {
+            try {
+                $grid = $grid->with(state: $this->stateNormalizer->createState($gridRequest->parameters, $grid));
+            } catch (GridException $exception) {
+                $failure = $exception;
+            }
+        }
+        if ($failure !== null) {
+            $grid = $grid->with(message: $failure->getMessage());
         }
 
-        $event = new CustomizeEvent($grid);
-        $grid = $this->events->dispatch($event, CustomizeEvent::EVENT_NAME);
+        $isOnGridPage = in_array($gridRequest->action, self::GRID_PAGE_ACTIONS, true);
+        $event = new CustomizeEvent(
+            $isOnGridPage ? $grid->with(action: 'grid') : $grid,
+            $gridRequest->action
+        );
+        try {
+            $grid = $this->events->dispatch($event, CustomizeEvent::EVENT_NAME)->with(action: $gridRequest->action);
+        } finally {
+            if ($gridRequest->isReceived && $event->getResponse() === null && $this->isNavigation($gridRequest)) {
+                $this->navigation->store($gridRequest);
+            }
+        }
         if ($event->getResponse() !== null) {
             return ActionResult::response($grid, $event->getResponse());
         }
@@ -117,24 +145,19 @@ final class GridLifecycle
     }
 
     /**
+     * @param GridRequest $initial Request that the controller chose for the first page.
+     *
      * @throws InvalidGridParameterException if the request is malformed
      */
-    private function chooseRequest(GridContext $grid, Request $request): GridRequest
+    private function chooseRequest(GridRequest $initial, Request $request): GridRequest
     {
         $gridRequest = $this->requestParser->parse($request);
-        if ($gridRequest?->gridId === $grid->id) {
-            if ($this->isNavigation($gridRequest)) {
-                $this->navigation->store($gridRequest);
-            }
-
+        if ($gridRequest?->gridId === $initial->gridId) {
             return $gridRequest;
         }
+        $stored = $gridRequest === null ? null : $this->navigation->restore($initial->gridId);
 
-        $stored = $gridRequest === null ? null : $this->navigation->restore($grid->id);
-
-        return $stored !== null && $this->isNavigation($stored)
-            ? $stored
-            : new GridRequest($grid->id, $grid->action, $grid->initialParameters);
+        return $stored !== null && $this->isNavigation($stored) ? $stored : $initial;
     }
 
     private function isNavigation(GridRequest $request): bool

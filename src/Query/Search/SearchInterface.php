@@ -20,6 +20,12 @@ interface SearchInterface
     /**
      * Restricts the builder to the records that match the term.
      *
+     * The builder selects the grid entity and belongs to this call; read its root alias from it. It may get parameters,
+     * joins and an order, which precedes the order of the grid and names only fields of the grid entity and to-one
+     * paths of QueryBuilderHelper, such as the position of the identifier in the result of a search engine. A condition
+     * on a to-many association concerns an associated record of its own. The method may be called several times for one
+     * request with other aliases, so it must not change anything but the builder.
+     *
      * @param list<string> $fields Configured search fields that the user may search and has chosen.
      */
     public function apply(QueryBuilder $builder, string $term, array $fields, GridContext $grid): void;

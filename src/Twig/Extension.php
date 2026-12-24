@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Twig;
 
+use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Exception\RenderException;
@@ -25,7 +26,6 @@ use F0ska\AutoGridBundle\View\ViewServiceInterface;
 use InvalidArgumentException;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
-use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Twig\Environment as TwigEnvironment;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -43,7 +43,7 @@ final class Extension extends AbstractExtension
         private readonly FieldDisplayService $fieldDisplay,
         private readonly GridUrlGenerator $urlGenerator,
         private readonly GridAccess $access,
-        private readonly PropertyAccessorInterface $propertyAccessor
+        private readonly EntityManagerInterface $entityManager
     ) {
     }
 
@@ -122,7 +122,7 @@ final class Extension extends AbstractExtension
      */
     public function agIdentifier(GridContext $grid, object $entity): string
     {
-        return (string) $this->propertyAccessor->getValue($entity, $grid->definition->identifier->property);
+        return $grid->definition->identifier->toString($entity, $this->entityManager);
     }
 
     public function agToInt(mixed $value): int
