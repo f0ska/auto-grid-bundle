@@ -16,12 +16,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Condition\FilterExpressionConditionInterface;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Model\Parameters;
 use F0ska\AutoGridBundle\Search\SearchServiceRegistry;
 use F0ska\AutoGridBundle\Service\FilterConditionListService;
-use F0ska\AutoGridBundle\Service\MetaDataService;
-use F0ska\AutoGridBundle\Service\ParametersService;
 use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 use F0ska\AutoGridBundle\View\Helper\FieldValueHelper;
 
@@ -31,7 +30,6 @@ class GridQueryBuilder
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly MetaDataService $metaDataService,
         private readonly FilterConditionListService $conditionList,
         private readonly SearchServiceRegistry $searchServiceRegistry,
         private readonly QueryFieldResolver $fieldResolver,
@@ -83,11 +81,10 @@ class GridQueryBuilder
 
     public function buildGenericParts(Parameters $parameters): QueryBuilder
     {
-        $agId = $parameters->agId;
-        $metadata = $this->metaDataService->getMetadata($agId);
+        $entityClass = $parameters->definition->entityClass;
         $builder = $this->entityManager->createQueryBuilder();
-        $alias = u($metadata->rootEntityName)->afterLast('\\')->camel()->toString();
-        $builder->from($metadata->rootEntityName, $alias);
+        $alias = u($entityClass)->afterLast('\\')->camel()->toString();
+        $builder->from($entityClass, $alias);
 
         if ($parameters->query['expression']) {
             $builder->andWhere($parameters->query['expression']);
@@ -113,56 +110,39 @@ class GridQueryBuilder
     private function buildFilters(QueryBuilder $builder, Parameters $parameters): void
     {
         $filters = $parameters->request['filter'] ?? [];
-        if (empty($filters)) {
-            return;
-        }
         foreach ($parameters->fields as $field) {
-            if (isset($filters[$field->name]) && $field->canFilter && $field->filterCondition !== null) {
-                $column = $this->prepareQueryField($builder, $field->name, $parameters);
-                $condition = $this->conditionList->get($field->filterCondition);
-                $additionalFields = $field->attributes['filterable']['additional_fields'] ?? [];
+            $filter = $field->definition->filter;
+            if (!isset($filters[$field->name]) || !$field->canFilter || $filter === null) {
+                continue;
+            }
 
-                if ($additionalFields === []) {
-                    $condition->apply($builder, $column, $field, $filters[$field->name]);
-                    continue;
-                }
+            $column = $this->prepareField($builder, $field->name);
+            $condition = $this->conditionList->get($filter->condition);
+            if ($filter->additionalFields === []) {
+                $condition->apply($builder, $column, $field, $filters[$field->name]);
+                continue;
+            }
 
-                if (!$condition instanceof FilterExpressionConditionInterface) {
-                    throw new InvalidGridParameterException(sprintf(
-                        'Invalid request parameter: filter condition "%s" does not support additional fields',
-                        $field->filterCondition
-                    ));
-                }
+            if (!$condition instanceof FilterExpressionConditionInterface) {
+                throw new InvalidGridParameterException(sprintf(
+                    'Invalid request parameter: filter condition "%s" does not support additional fields',
+                    $filter->condition
+                ));
+            }
 
-                $expressions = [$condition->buildExpression($builder, $column, $field, $filters[$field->name])];
-                foreach ($additionalFields as $additionalField) {
-                    if (!is_string($additionalField) || !isset($parameters->fields[$additionalField])) {
-                        throw new InvalidGridParameterException(sprintf(
-                            'Invalid request parameter: unknown additional filter field "%s" for "%s"',
-                            is_scalar($additionalField) ? (string) $additionalField : get_debug_type($additionalField),
-                            $field->name
-                        ));
-                    }
-                    $additionalParameter = $parameters->fields[$additionalField];
-                    if ($additionalParameter->mappingType === ParametersService::MAPPING_PURE_VIRTUAL) {
-                        throw new InvalidGridParameterException(sprintf(
-                            'Invalid request parameter: additional filter field "%s" is not queryable',
-                            $additionalField
-                        ));
-                    }
+            $expressions = [$condition->buildExpression($builder, $column, $field, $filters[$field->name])];
+            foreach ($filter->additionalFields as $additionalField) {
+                $expressions[] = $condition->buildExpression(
+                    $builder,
+                    $this->prepareField($builder, $additionalField),
+                    $field,
+                    $filters[$field->name]
+                );
+            }
 
-                    $expressions[] = $condition->buildExpression(
-                        $builder,
-                        $this->prepareField($builder, $additionalField),
-                        $field,
-                        $filters[$field->name]
-                    );
-                }
-
-                $expressions = array_filter($expressions, static fn(mixed $expression): bool => $expression !== null);
-                if ($expressions !== []) {
-                    $builder->andWhere($builder->expr()->orX(...$expressions));
-                }
+            $expressions = array_filter($expressions, static fn(mixed $expression): bool => $expression !== null);
+            if ($expressions !== []) {
+                $builder->andWhere($builder->expr()->orX(...$expressions));
             }
         }
     }
@@ -174,40 +154,28 @@ class GridQueryBuilder
             return;
         }
 
-        $search = $parameters->attributes['searchable'] ?? [];
-        $service = $this->searchServiceRegistry->get($search['service']);
-        $fields = $parameters->request['search']['fields'] ?? $search['fields'];
+        $search = $parameters->definition->search;
+        if ($search === null) {
+            return;
+        }
+        $service = $this->searchServiceRegistry->get($search->service);
+        $fields = $parameters->request['search']['fields'] ?? $search->fields;
         $service->apply($builder, $term, $fields, $parameters);
     }
 
     private function buildOrder(QueryBuilder $builder, Parameters $parameters): void
     {
-        $order = $parameters->request['order'] ?? $parameters->attributes['default_sort'] ?? [];
+        $order = $parameters->request['order'] ?? $parameters->definition->defaultOrder;
         foreach ($order as $key => $direction) {
-            $builder->addOrderBy($this->prepareAliasField($builder, $key, $parameters), $direction);
+            $builder->addOrderBy($this->prepareOrderField($builder, $key, $parameters), $direction);
         }
     }
 
-    private function prepareQueryField(
-        QueryBuilder $builder,
-        string $key,
-        Parameters $parameters
-    ): string
+    private function prepareOrderField(QueryBuilder $builder, string $name, Parameters $parameters): string
     {
-        if (isset($parameters->query['virtual_alias_map'][$key])) {
-            return sprintf('(%s)', $this->buildVirtualDql($builder, $parameters, $key));
-        }
-
-        return $this->prepareField($builder, $key);
-    }
-
-    private function prepareAliasField(QueryBuilder $builder, string $key, Parameters $parameters): string
-    {
-        if (isset($parameters->query['virtual_alias_map'][$key])) {
-            return $parameters->query['virtual_alias_map'][$key];
-        }
-
-        return $this->prepareField($builder, $key);
+        return isset($parameters->getDqlFields()[$name])
+            ? $this->getDqlAlias($parameters, $name)
+            : $this->prepareField($builder, $name);
     }
 
     private function prepareField(QueryBuilder $builder, string $key): string
@@ -217,33 +185,31 @@ class GridQueryBuilder
 
     private function addVirtualDqlSelects(QueryBuilder $builder, Parameters $parameters): void
     {
-        if (empty($parameters->query['has_dql'])) {
-            return;
-        }
-
-        foreach ($parameters->query['virtual_alias_map'] as $fieldName => $alias) {
-            $builder->addSelect(sprintf('(%s) AS %s', $this->buildVirtualDql($builder, $parameters, $fieldName), $alias));
+        foreach ($parameters->getDqlFields() as $name => $field) {
+            $builder->addSelect(sprintf(
+                '(%s) AS %s',
+                $this->buildVirtualDql($builder, $field->definition),
+                $this->getDqlAlias($parameters, $name)
+            ));
         }
     }
 
-    private function buildVirtualDql(
-        QueryBuilder $builder,
-        Parameters $parameters,
-        string $fieldName
-    ): string
+    private function getDqlAlias(Parameters $parameters, string $name): string
     {
-        $field = $parameters->fields[$fieldName];
-        $dql = $field->attributes['virtual_column']['dql'];
+        return 'vdql_' . md5($parameters->definition->entityClass . ':' . $name);
+    }
 
+    private function buildVirtualDql(QueryBuilder $builder, FieldDefinition $field): string
+    {
         $aliases = $builder->getRootAliases();
         $rootAlias = reset($aliases);
         $thisAlias = $rootAlias;
-        if ($field->subObject !== null) {
-            $thisAlias = $this->prepareField($builder, $fieldName);
+        if ($field->parent !== null) {
+            $thisAlias = $this->prepareField($builder, $field->name);
             $thisAlias = strstr($thisAlias, '.', true) ?: $thisAlias;
         }
 
-        return str_replace(['{this}', '{root}'], [$thisAlias, $rootAlias], $dql);
+        return str_replace(['{this}', '{root}'], [$thisAlias, $rootAlias], (string) $field->dql);
     }
 
     public function getHydratedResult(Query $query, Parameters $parameters): array
@@ -267,7 +233,8 @@ class GridQueryBuilder
 
     private function hydrateVirtualDql(Parameters $parameters, array $results): array
     {
-        if (empty($results) || empty($parameters->query['has_dql'])) {
+        $dqlFields = $parameters->getDqlFields();
+        if ($results === [] || $dqlFields === []) {
             return $results;
         }
 
@@ -276,19 +243,20 @@ class GridQueryBuilder
                 continue;
             }
 
-            $entity = $this->extractEntityFromMixedResult($row, $parameters->attributes['entity']);
+            $entity = $this->extractEntityFromMixedResult($row, $parameters->definition->entityClass);
             if ($entity === null) {
                 continue;
             }
 
-            foreach ($parameters->query['virtual_alias_map'] as $fieldName => $alias) {
+            foreach ($dqlFields as $name => $field) {
+                $alias = $this->getDqlAlias($parameters, $name);
                 if (!array_key_exists($alias, $row)) {
                     continue;
                 }
 
                 $this->fieldValueHelper->setValue(
                     $entity,
-                    $parameters->fields[$fieldName],
+                    $field,
                     $row[$alias]
                 );
             }

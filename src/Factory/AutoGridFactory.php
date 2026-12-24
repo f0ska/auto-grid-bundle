@@ -19,22 +19,24 @@ use Doctrine\ORM\Query\Expr\Comparison;
 use Doctrine\ORM\Query\Expr\Func;
 use Doctrine\ORM\Query\Expr\Orx;
 use Doctrine\ORM\Query\Parameter;
+use F0ska\AutoGridBundle\Exception\InvalidGridIdException;
+use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
 use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Service\MetaDataService;
 use F0ska\AutoGridBundle\Service\RequestService;
 use F0ska\AutoGridBundle\ValueObject\AutoGridMode;
 
 class AutoGridFactory
 {
     public function __construct(
-        private readonly MetaDataService $metaDataService,
+        private readonly DefinitionProvider $definitionProvider,
+        private readonly GridIdGenerator $gridIdGenerator,
         private readonly RequestService $requestService
     ) {
     }
 
     /**
-     * @param string $entityClass
-     * @param string|null $gridId
+     * @param class-string $entityClass
+     * @param string|null $gridId ASCII letters, digits, "_" and "-"; generated if null.
      * @param Comparison|Func|Andx|Orx|string|null $queryExpression
      * @param ArrayCollection<Parameter>|null $queryParameters
      * @param string|null $initialAction
@@ -59,8 +61,15 @@ class AutoGridFactory
         AutoGridMode $mode = AutoGridMode::Default,
         array $context = []
     ): AutoGrid {
-        $agId = $this->metaDataService->add($entityClass, $gridId);
-        $autoGrid = new AutoGrid($agId);
+        if ($gridId !== null) {
+            InvalidGridIdException::check($gridId);
+        }
+        $definition = $this->definitionProvider->get($entityClass);
+        $autoGrid = new AutoGrid(
+            $gridId ?? $this->gridIdGenerator->generateGridId($definition->entityClass),
+            $definition,
+            $this->gridIdGenerator->generateContainerId()
+        );
         $autoGrid->setQueryExpression($queryExpression);
         $autoGrid->setQueryParameters($queryParameters);
         $autoGrid->setInitialAction($initialAction);

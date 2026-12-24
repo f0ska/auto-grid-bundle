@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Service;
 
-use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Definition\RowActionRule;
 use F0ska\AutoGridBundle\RowActionPermission\RowActionPermissionRegistry;
 use F0ska\AutoGridBundle\Model\Parameters;
 
@@ -26,15 +26,11 @@ class RowActionPermissionService
     {
         foreach ($this->getMatchingRules($action, $parameters) as $rule) {
             $result = $this->registry
-                ->get($rule['service'])
+                ->get($rule->service)
                 ->isGranted($action, $entity, $parameters)
             ;
 
-            if ($rule['effect'] === RowActionPermission::Allow && !$result) {
-                return false;
-            }
-
-            if ($rule['effect'] === RowActionPermission::Deny && $result) {
+            if ($result === $rule->denies) {
                 return false;
             }
         }
@@ -42,13 +38,14 @@ class RowActionPermissionService
         return true;
     }
 
+    /**
+     * @return RowActionRule[]
+     */
     private function getMatchingRules(string $action, Parameters $parameters): array
     {
-        $rules = $parameters->attributes['row_action_permission'] ?? [];
-
-        return array_values(array_filter(
-            $rules,
-            static fn(array $rule): bool => in_array($action, $rule['actions'], true)
-        ));
+        return array_filter(
+            $parameters->definition->rowActionRules,
+            static fn(RowActionRule $rule): bool => in_array($action, $rule->actions, true)
+        );
     }
 }

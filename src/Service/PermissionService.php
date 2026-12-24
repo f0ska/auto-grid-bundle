@@ -12,96 +12,90 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Service;
 
-use F0ska\AutoGridBundle\Model\Permission;
+use F0ska\AutoGridBundle\Definition\EntityDefinition;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Definition\PermissionRule;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 class PermissionService
 {
     public function __construct(
-        private readonly MetaDataService $metaDataService,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
         private readonly ActionListService $actionListService
     ) {
     }
 
-    public function getEntityActionPermissions(string $agId): array
+    /**
+     * @return array<string, bool> By action code.
+     */
+    public function getEntityPermissions(EntityDefinition $definition, string $gridId): array
     {
-        $rules = [];
-        $defaultAllowed = !$this->metaDataService->getEntityAttribute($agId, 'permission.disallow_actions_by_default');
+        $permissions = [];
         foreach ($this->actionListService->getActions() as $action) {
-            $key = $action->getCode();
-            if (!$action->isRestrictable()) {
-                $rules[$key] = true;
-                continue;
-            }
-
-            $genericGlobal = $this->metaDataService->getEntityAttribute($agId, 'permission.all');
-            $gridSpecificGlobal = $this->metaDataService->getEntityAttribute($agId, "permission.grid.$agId.all");
-            $genericAction = $this->metaDataService->getEntityAttribute($agId, "permission.action.$key");
-            $gridSpecificAction = $this->metaDataService->getEntityAttribute($agId, "permission.grid.$agId.action.$key");
-
-            // Resolve global first
-            $resolvedGlobal = $this->isGranted($gridSpecificGlobal, $this->isGranted($genericGlobal, $defaultAllowed));
-
-            // Resolve action with global as default
-            $rules[$key] = $this->isGranted($gridSpecificAction, $this->isGranted($genericAction, $resolvedGlobal));
+            $code = $action->getCode();
+            $permissions[$code] = !$action->isRestrictable()
+                || $this->resolve($definition->permissions, $code, $gridId, $definition->allowedByDefault);
         }
-        return $rules;
-    }
 
-    public function getEntityFieldActionPermissions(string $agId, string $field, ?string $gridId = null): array
-    {
-        $rules = [];
-        $defaultAllowed = !$this->metaDataService->getEntityAttribute($agId, 'permission.disallow_fields_by_default');
-        $gridId = $gridId ?? $agId;
-
-        foreach ($this->actionListService->getActions() as $action) {
-            if (!$action->isRestrictable()) {
-                continue;
-            }
-            $key = $action->getCode();
-
-            $genericGlobal = $this->metaDataService->getEntityFieldAttribute($agId, $field, 'permission.all');
-            $gridSpecificGlobal = $this->metaDataService->getEntityFieldAttribute($agId, $field, "permission.grid.$gridId.all");
-            $genericAction = $this->metaDataService->getEntityFieldAttribute($agId, $field, "permission.action.$key");
-            $gridSpecificAction = $this->metaDataService->getEntityFieldAttribute($agId, $field, "permission.grid.$gridId.action.$key");
-
-            // Resolve global first
-            $resolvedGlobal = $this->isGranted($gridSpecificGlobal, $this->isGranted($genericGlobal, $defaultAllowed));
-
-            // Resolve action with global as default
-            $rules[$key] = $this->isGranted($gridSpecificAction, $this->isGranted($genericAction, $resolvedGlobal));
-        }
-        return $rules;
+        return $permissions;
     }
 
     /**
-     * Determines if a permission grants access based on a Permission object and a default value.
-     *
-     * @param Permission|null $permission The permission object to check.
-     * @param bool $default The default value to return if no specific permission is defined.
-     * @return bool
+     * @return array<string, bool> By action code.
      */
-    private function isGranted(?Permission $permission, bool $default): bool
+    public function getFieldPermissions(FieldDefinition $field, string $gridId): array
     {
-        // If no specific permission attribute is set, fall back to the default.
-        if ($permission === null) {
+        $permissions = [];
+        foreach ($this->actionListService->getActions() as $action) {
+            if ($action->isRestrictable()) {
+                $code = $action->getCode();
+                $permissions[$code] = $this->resolve($field->permissions, $code, $gridId, $field->allowedByDefault);
+            }
+        }
+
+        return $permissions;
+    }
+
+    /**
+     * Applies the rules from the least to the most specific one.
+     *
+     * @param list<PermissionRule> $rules
+     */
+    private function resolve(array $rules, string $action, string $gridId, bool $allowedByDefault): bool
+    {
+        if ($rules === []) {
+            return $allowedByDefault;
+        }
+
+        $isAllowed = $allowedByDefault;
+        foreach ([[null, null], [null, $gridId], [$action, null], [$action, $gridId]] as [$ruleAction, $ruleGridId]) {
+            $isAllowed = $this->isGranted($this->findRule($rules, $ruleAction, $ruleGridId), $isAllowed);
+        }
+
+        return $isAllowed;
+    }
+
+    /**
+     * @param list<PermissionRule> $rules
+     */
+    private function findRule(array $rules, ?string $action, ?string $gridId): ?PermissionRule
+    {
+        return array_find(
+            array_reverse($rules),
+            static fn(PermissionRule $rule): bool => $rule->action === $action && $rule->gridId === $gridId
+        );
+    }
+
+    private function isGranted(?PermissionRule $rule, bool $default): bool
+    {
+        if ($rule === null) {
             return $default;
         }
 
-        // If the permission has no role, it's a simple boolean check.
-        if ($permission->getRole() === null) {
-            return $permission->isAllowed();
-        }
-
-        // If the user has the required role, the permission's "allowed" flag is authoritative.
-        if ($this->authorizationChecker->isGranted($permission->getRole())) {
-            return $permission->isAllowed();
-        }
-
-        // If the user does NOT have the role, the result is the inverse of the "allowed" flag.
-        // e.g., if allow=true for ROLE_ADMIN, a non-admin is denied (returns false).
-        // e.g., if allow=false for ROLE_ADMIN, a non-admin is granted (returns true).
-        return !$permission->isAllowed();
+        // For a user without the role the result is the inverse of the "allow" flag:
+        // allow=true for ROLE_ADMIN denies others, allow=false for ROLE_ADMIN grants others.
+        return $rule->role === null || $this->authorizationChecker->isGranted($rule->role)
+            ? $rule->allow
+            : !$rule->allow;
     }
 }

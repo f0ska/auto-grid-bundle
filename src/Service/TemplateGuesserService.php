@@ -14,11 +14,12 @@ namespace F0ska\AutoGridBundle\Service;
 
 use Doctrine\DBAL\Types\Types;
 use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
+use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Model\FieldParameter;
+use F0ska\AutoGridBundle\ValueObject\TemplateArea;
 use F0ska\AutoGridBundle\View\BinaryViewService;
 use F0ska\AutoGridBundle\View\ChoiceViewService;
 use F0ska\AutoGridBundle\View\DefaultViewService;
-use F0ska\AutoGridBundle\View\ViewServiceRegistry;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 
@@ -37,43 +38,26 @@ class TemplateGuesserService
         Types::BINARY                    => 'binary',
         Types::BLOB                      => 'binary',
     ];
-    private array $dateFormats = [
-        Types::DATE_MUTABLE                  => 'date',
-        Types::DATE_IMMUTABLE                => 'date',
-        Types::DATEINTERVAL                  => 'interval',
-        Types::DATETIME_MUTABLE              => 'datetime',
-        Types::DATETIME_IMMUTABLE            => 'datetime',
-        Types::DATETIMETZ_MUTABLE            => 'datetime',
-        Types::DATETIMETZ_IMMUTABLE          => 'datetime',
-        Types::TIME_MUTABLE                  => 'time',
-        Types::TIME_IMMUTABLE                => 'time',
-        TypesCompatibility::TYPES_DATE_POINT => 'datetime',
-        TypesCompatibility::TYPES_DAY_POINT  => 'date',
-        TypesCompatibility::TYPES_TIME_POINT => 'time',
-    ];
-
-    public function __construct(
-        private readonly ConfigurationService $configuration,
-        private readonly ViewServiceRegistry $viewServiceRegistry
-    ) {
+    public function __construct(private readonly ConfigurationService $configuration)
+    {
     }
 
-    public function guess(FieldParameter $field, array $entityAttributes = []): void
+    public function guess(FieldParameter $field, EntityDefinition $definition): void
     {
         $this->guessViewService($field);
 
-        $this->setTruncate($field);
+        $field->view['grid_truncate'] = $field->definition->truncate;
         $this->setFormat($field);
         $this->setFormExtra($field);
 
-        $this->guessTemplate($field, $entityAttributes);
+        $this->guessTemplate($field, $definition);
     }
 
     private function guessViewService(FieldParameter $field): void
     {
-        $serviceId = $field->attributes['view_service'] ?? null;
+        $serviceId = $field->definition->viewService;
 
-        if ($serviceId && $this->viewServiceRegistry->has($serviceId)) {
+        if ($serviceId !== null) {
             $field->view['service'] = $serviceId;
             return;
         }
@@ -83,7 +67,7 @@ class TemplateGuesserService
             return;
         }
 
-        if (in_array($field->fieldMapping?->type, [Types::BINARY, Types::BLOB], true)) {
+        if (in_array($field->definition->fieldMapping?->type, [Types::BINARY, Types::BLOB], true)) {
             $field->view['service'] = BinaryViewService::class;
             return;
         }
@@ -91,21 +75,21 @@ class TemplateGuesserService
         $field->view['service'] = DefaultViewService::class;
     }
 
-    private function guessTemplate(FieldParameter $field, array $entityAttributes): void
+    private function guessTemplate(FieldParameter $field, EntityDefinition $definition): void
     {
         if (!empty($field->view['template'])) {
             return;
         }
 
-        $template = $field->attributes['view_template'] ?? null;
+        $template = $field->definition->viewTemplate;
 
         if ($template) {
             $field->view['template'] = $template;
             return;
         }
 
-        if (isset($entityAttributes['template']['grid']['column_value'])) {
-            $field->view['template'] = $entityAttributes['template']['grid']['column_value'];
+        if (isset($definition->templates[TemplateArea::GRID_COLUMN_VALUE])) {
+            $field->view['template'] = $definition->templates[TemplateArea::GRID_COLUMN_VALUE];
             return;
         }
 
@@ -117,22 +101,14 @@ class TemplateGuesserService
         $field->view['template'] = $this->getFieldTemplate($field);
     }
 
-    private function setTruncate(FieldParameter $field): void
-    {
-        $field->view['grid_truncate'] = $this->configuration->getGridTextTruncate();
-        if (!empty($field->attributes['grid_truncate'])) {
-            $field->view['grid_truncate'] = $field->attributes['grid_truncate'];
-        }
-    }
-
     private function setFormat(FieldParameter $field): void
     {
-        $type = $field->fieldMapping?->type;
-        if (!$type || !isset($this->dateFormats[$type])) {
+        $format = $field->definition->format;
+        if ($format === null) {
             return;
         }
         if (empty($field->view['format'])) {
-            $field->view['format'] = $this->configuration->getFieldFormat($this->dateFormats[$type]);
+            $field->view['format'] = $format;
         }
         if (empty($field->view['template'])) {
             $field->view['template'] = $this->configuration->getFieldTemplate('date');
@@ -141,13 +117,13 @@ class TemplateGuesserService
 
     private function getFieldTemplate(FieldParameter $field): string
     {
-        $type = $field->attributes['form']['type'] ?? '';
+        $type = $field->definition->formType ?? '';
         $code = $this->templateByFormType[$type] ?? null;
         if ($code) {
             return $this->configuration->getFieldTemplate($code);
         }
 
-        $dbalType = $field->fieldMapping->type ?? '';
+        $dbalType = $field->definition->fieldMapping->type ?? '';
         $code = $this->templateByDbalType[$dbalType] ?? null;
         if ($code) {
             return $this->configuration->getFieldTemplate($code);
@@ -158,14 +134,14 @@ class TemplateGuesserService
 
     private function setFormExtra(FieldParameter $field): void
     {
+        $prefix = $field->definition->valuePrefix;
+        $suffix = $field->definition->valueSuffix;
         if (isset($field->view['money_pattern']) && str_contains($field->view['money_pattern'], '{{ widget }}')) {
-            [$prefix, $suffix] = explode('{{ widget }}', $field->view['money_pattern']);
-            if (!isset($field->attributes['value_prefix'])) {
-                $field->attributes['value_prefix'] = $prefix;
-            }
-            if (!isset($field->attributes['value_suffix'])) {
-                $field->attributes['value_suffix'] = $suffix;
-            }
+            [$moneyPrefix, $moneySuffix] = explode('{{ widget }}', $field->view['money_pattern']);
+            $prefix ??= $moneyPrefix;
+            $suffix ??= $moneySuffix;
         }
+        $field->view['value_prefix'] = $prefix;
+        $field->view['value_suffix'] = $suffix;
     }
 }

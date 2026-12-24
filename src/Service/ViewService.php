@@ -35,7 +35,7 @@ class ViewService
 
         foreach ($parameters->fields as $field) {
             $this->addViewParameters($displayFormView, $field);
-            $this->templateGuesserService->guess($field, $parameters->attributes);
+            $this->templateGuesserService->guess($field, $parameters->definition);
         }
 
         $filterData = $this->formFacade->buildFilterForms($parameters);
@@ -71,8 +71,7 @@ class ViewService
 
     private function buildFormThemes(Parameters $parameters): void
     {
-        $themes = $parameters->attributes['form_themes'] ?? null;
-        $parameters->view->formThemes = $themes ?? $this->configuration->getFormThemes();
+        $parameters->view->formThemes = $parameters->definition->formThemes ?? $this->configuration->getFormThemes();
     }
 
     private function buildMassAction(Parameters $parameters): void
@@ -92,7 +91,7 @@ class ViewService
 
     private function buildSearchForm(Parameters $parameters): void
     {
-        if (empty($parameters->attributes['searchable']['fields']) || empty($parameters->permissions['search'])) {
+        if ($parameters->definition->search === null || empty($parameters->permissions['search'])) {
             return;
         }
 

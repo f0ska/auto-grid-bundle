@@ -13,13 +13,13 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class Label extends AbstractAttribute
+#[Attribute(Attribute::TARGET_PROPERTY)]
+class Label implements AttributeInterface
 {
-    public function __construct(string $value)
-    {
-        parent::__construct($value);
+    public function __construct(
+        public readonly string $value
+    ) {
     }
 }

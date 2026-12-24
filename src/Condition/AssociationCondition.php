@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Condition;
 
-use Doctrine\ORM\Mapping\ToManyAssociationMapping;
 use Doctrine\ORM\QueryBuilder;
+use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Model\FieldParameter;
 
 class AssociationCondition implements FilterExpressionConditionInterface
@@ -27,7 +27,7 @@ class AssociationCondition implements FilterExpressionConditionInterface
     {
         $alias = uniqid('param');
 
-        if ($field->associationMapping instanceof ToManyAssociationMapping) {
+        if ($field->definition->kind === FieldKind::Association && $field->definition->toMany) {
             $joinAlias = substr(strrchr($column, '.'), 1);
             $qb->innerJoin($column, $joinAlias);
             $column = $joinAlias;

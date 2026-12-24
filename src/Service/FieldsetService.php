@@ -18,31 +18,26 @@ class FieldsetService
 {
     public function build(Parameters $parameters): array
     {
-        $fieldsets = $parameters->attributes['fieldset'] ?? [];
         $allowedFields = [];
-        $fieldsWithoutFieldset = [];
-
         foreach ($parameters->fields as $field) {
             if (!empty($field->permissions[$parameters->action])) {
                 $allowedFields[] = $field->name;
-                $fieldsWithoutFieldset[$field->name] = null;
             }
         }
 
-        foreach ($fieldsets as $key => &$fieldset) {
-            $fieldset['fields'] = array_intersect($fieldset['fields'], $allowedFields);
-            if (empty($fieldset['fields'])) {
-                unset($fieldsets[$key]);
-            } else {
-                foreach ($fieldset['fields'] as $fieldName) {
-                    unset($fieldsWithoutFieldset[$fieldName]);
-                }
+        $fieldsets = [];
+        $fieldsWithoutFieldset = $allowedFields;
+        foreach ($parameters->definition->fieldsets as $code => $fieldset) {
+            $fields = array_values(array_intersect($fieldset->fields, $allowedFields));
+            if ($fields !== []) {
+                $fieldsets[$code] = $fieldset->with(fields: $fields);
+                $fieldsWithoutFieldset = array_diff($fieldsWithoutFieldset, $fields);
             }
         }
 
         return [
             'defined' => $fieldsets,
-            'not_defined' => array_keys($fieldsWithoutFieldset),
+            'not_defined' => array_values($fieldsWithoutFieldset),
         ];
     }
 }

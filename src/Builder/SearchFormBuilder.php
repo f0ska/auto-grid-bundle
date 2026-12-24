@@ -31,7 +31,7 @@ class SearchFormBuilder
     public function buildSearchForm(Parameters $parameters): FormInterface
     {
         $formName = 'search-' . $parameters->agId;
-        $search = $parameters->attributes['searchable'];
+        $search = $parameters->definition->search;
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
             FormType::class,
@@ -40,8 +40,8 @@ class SearchFormBuilder
         );
         $builder->setMethod('POST');
         $builder->setAction($parameters->actionUrl('search'));
-        $minLength = (int) $search['min_length'];
-        $maxLength = (int) $search['max_length'];
+        $minLength = $search->minLength;
+        $maxLength = $search->maxLength;
         $builder->add('term', TextType::class, [
             'required' => false,
             'data' => $parameters->request['search']['term'] ?? null,
@@ -58,13 +58,13 @@ class SearchFormBuilder
             ],
         ]);
 
-        if (!empty($search['field_selector'])) {
+        if ($search->fieldSelector) {
             $builder->add('fields', ChoiceType::class, [
                 'required' => false,
                 'multiple' => true,
                 'expanded' => true,
-                'choices' => $this->buildFieldChoices($parameters, $search['fields']),
-                'data' => $parameters->request['search']['fields'] ?? $search['fields'],
+                'choices' => $this->buildFieldChoices($parameters, $search->fields),
+                'data' => $parameters->request['search']['fields'] ?? $search->fields,
             ]);
         }
 
@@ -88,11 +88,6 @@ class SearchFormBuilder
 
     private function getFieldLabel(Parameters $parameters, string $field): string
     {
-        $fieldParameter = $parameters->fields[$field] ?? $parameters->fields[str_replace('.', ':', $field)] ?? null;
-        if ($fieldParameter !== null && isset($fieldParameter->attributes['label'])) {
-            return (string) $fieldParameter->attributes['label'];
-        }
-
-        return u($field)->replace('.', ' ')->snake()->replace('_', ' ')->title()->toString();
+        return $parameters->definition->findField($field)->label ?? u($field)->replace('.', ' ')->snake()->replace('_', ' ')->title()->toString();
     }
 }

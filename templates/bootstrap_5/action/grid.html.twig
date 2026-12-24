@@ -1,28 +1,28 @@
-{% extends attributes.template.base|default(ag_template('base')) %}
-{% import attributes.template.icons|default(ag_template('icons')) as ag_icons %}
+{% extends definition.templates['base'] ?? ag_template('base') %}
+{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
 {% block autogrid %}
     <div class="d-flex flex-wrap align-items-center mb-3" style="column-gap: 1rem; row-gap: 0.25rem;">
-        {{ include(attributes.template.grid.search|default(ag_template('grid.search'))) }}
-        {{ include(attributes.template.grid.advanced_filter|default(ag_template('grid.advanced_filter'))) }}
+        {{ include(definition.templates['grid.search'] ?? ag_template('grid.search')) }}
+        {{ include(definition.templates['grid.advanced_filter'] ?? ag_template('grid.advanced_filter')) }}
     </div>
     {% set columnsCount = (fields|length) + (ag_run(agIsAnyGranted) ? 1 : 0) + (view.massActionFormView ? 1 : 0) %}
-    <table class="table table-hover table-striped {{ attributes.html_class.table|default('') }}">
-        {{ include(attributes.template.grid.colgroup|default(ag_template('grid.colgroup'))) }}
+    <table class="table table-hover table-striped {{ definition.htmlClasses.table|default('') }}">
+        {{ include(definition.templates['grid.colgroup'] ?? ag_template('grid.colgroup')) }}
 
         {% block autogrid_grid_header %}
-            <thead class="{{ attributes.html_class.thead|default('') }}">
+            <thead class="{{ definition.htmlClasses.thead|default('') }}">
             <tr>
-                {{ include(attributes.template.grid.column_header_massaction|default(ag_template('grid.column_header_massaction'))) }}
+                {{ include(definition.templates['grid.column_header_massaction'] ?? ag_template('grid.column_header_massaction')) }}
                 {% for field in fields %}
-                    {{ include(attributes.template.grid.column_header|default(ag_template('grid.column_header'))) }}
+                    {{ include(definition.templates['grid.column_header'] ?? ag_template('grid.column_header')) }}
                 {% endfor %}
-                {{ include(attributes.template.grid.column_header_action|default(ag_template('grid.column_header_action'))) }}
+                {{ include(definition.templates['grid.column_header_action'] ?? ag_template('grid.column_header_action')) }}
             </tr>
             </thead>
         {% endblock %}
 
         {% block autogrid_grid_footer %}
-            <tfoot class="{{ attributes.html_class.tfoot|default('') }}">
+            <tfoot class="{{ definition.htmlClasses.tfoot|default('') }}">
             <tr>
                 <td colspan="{{ columnsCount }}" class="px-0 border-0">
                     <div class="container-fluid py-2">
@@ -31,13 +31,13 @@
                                 {{ 'f0ska.autogrid.total'|trans }}: <span class="text-body">{{ view.pagination.count }}</span>
                             </div>
                             <div class="d-flex justify-content-center flex-grow-1">
-                                {{ include(attributes.template.grid.grid_pagination|default(ag_template('grid.grid_pagination'))) }}
+                                {{ include(definition.templates['grid.grid_pagination'] ?? ag_template('grid.grid_pagination')) }}
                             </div>
                             <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-                                {{ include(attributes.template.grid.grid_number_per_page|default(ag_template('grid.grid_number_per_page'))) }}
-                                {% if attributes.chrome.scroll_top %}
-                                    <a class="btn btn-sm {{ attributes.html_class.tfoot_btn|default('btn-outline-secondary') }}"
-                                       href="#{{ attributes.container_id }}"
+                                {{ include(definition.templates['grid.grid_number_per_page'] ?? ag_template('grid.grid_number_per_page')) }}
+                                {% if chrome.scroll_top %}
+                                    <a class="btn btn-sm {{ definition.htmlClasses.tfootBtn|default('btn-outline-secondary') }}"
+                                       href="#{{ containerId }}"
                                      >{{ ag_icons.arrow_up() }}</a>
                                 {% endif %}
                             </div>
@@ -49,7 +49,7 @@
         {% endblock %}
 
         {% block autogrid_grid_body %}
-            <tbody class="{{ attributes.html_class.tbody|default('') }}">
+            <tbody class="{{ definition.htmlClasses.tbody|default('') }}">
             {% if rows is empty %}
                 {% block autogrid_grid_body_empty %}
                     <tr>
@@ -59,14 +59,18 @@
                     </tr>
                 {% endblock %}
             {% endif %}
+            {% set rowClassTemplate = definition.templates['grid.row_class'] ?? ag_template('grid.row_class') %}
+            {% set massActionTemplate = definition.templates['grid.column_value_massaction'] ?? ag_template('grid.column_value_massaction') %}
+            {% set valueTemplate = definition.templates['grid.column_value'] ?? ag_template('grid.column_value') %}
+            {% set actionTemplate = definition.templates['grid.column_value_action'] ?? ag_template('grid.column_value_action') %}
             {% for entity in rows %}
                 {% block autogrid_grid_row %}
-                    <tr class="{{ include(attributes.template.grid.row_class|default(ag_template('grid.row_class'))) }}">
-                        {{ include(attributes.template.grid.column_value_massaction|default(ag_template('grid.column_value_massaction'))) }}
+                    <tr class="{{ include(rowClassTemplate) }}">
+                        {{ include(massActionTemplate) }}
                         {% for field in fields %}
-                            {{ include(attributes.template.grid.column_value|default(ag_template('grid.column_value'))) }}
+                            {{ include(valueTemplate) }}
                         {% endfor %}
-                        {{ include(attributes.template.grid.column_value_action|default(ag_template('grid.column_value_action'))) }}
+                        {{ include(actionTemplate) }}
                     </tr>
                 {% endblock %}
             {% endfor %}

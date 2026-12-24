@@ -16,13 +16,9 @@ use F0ska\AutoGridBundle\Model\Parameters;
 
 class PaginationBuilder
 {
-    public function __construct(private readonly ConfigurationService $configuration)
-    {
-    }
-
     public function build(Parameters $parameters): void
     {
-        $pageLimits = $parameters->attributes['page_limits'] ?? $this->configuration->getPaginationLimits();
+        $pageLimits = $parameters->definition->pageLimits;
         $limit = $parameters->request['limit'] ?? null;
         if (!$limit || !in_array($limit, $pageLimits, true)) {
             $limit = reset($pageLimits);

@@ -27,10 +27,9 @@ class FieldValueHelper
     public function getValue(object $entity, FieldParameter $field): mixed
     {
         $object = $entity;
-        $property = $field->name;
-        if ($field->subObject !== null) {
-            $object = $this->getPropertyValue($entity, $field->subObject);
-            $property = $field->subName;
+        $property = $field->definition->property;
+        if ($field->definition->parent !== null) {
+            $object = $this->getPropertyValue($entity, $field->definition->parent);
         }
 
         if ($object instanceof Collection) {
@@ -52,10 +51,9 @@ class FieldValueHelper
     public function setValue(object $entity, FieldParameter $field, mixed $value): void
     {
         $object = $entity;
-        $property = $field->name;
-        if ($field->subObject !== null) {
-            $object = $this->getPropertyValue($entity, $field->subObject);
-            $property = $field->subName;
+        $property = $field->definition->property;
+        if ($field->definition->parent !== null) {
+            $object = $this->getPropertyValue($entity, $field->definition->parent);
         }
         $this->setPropertyValue($object, $property, $value);
     }

@@ -1,11 +1,11 @@
-{% extends attributes.template.base|default(ag_template('base')) %}
-{% import attributes.template.icons|default(ag_template('icons')) as ag_icons %}
+{% extends definition.templates['base'] ?? ag_template('base') %}
+{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
 {% block autogrid %}
     <table class="table">
         {% block autogrid_view_header %}
-            {% if attributes.chrome.view_header %}
-            {% set btnClass = attributes.html_class.thead_btn|default('btn-outline-secondary') %}
-            <thead class="{{ attributes.html_class.thead|default('') }}">
+            {% if chrome.view_header %}
+            {% set btnClass = definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
+            <thead class="{{ definition.htmlClasses.thead|default('') }}">
             <tr>
                 <td class="align-middle px-0" colspan="2">
                     <div class="container-fluid py-2">
@@ -28,14 +28,14 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
                                 {% block autogrid_view_header_edit_button %}
-                                    {% if ag_run(agIsGranted, 'edit', entity) and attributes.button.edit.display_in_view %}
+                                    {% if ag_run(agIsGranted, 'edit', entity) and definition.buttons.edit.inView %}
                                         <a class="btn btn-sm btn-outline-secondary" href="{{ ag_run(agActionUrl, 'edit') }}">
                                             {{ ag_icons.edit() }}&nbsp;{{ 'f0ska.autogrid.button.modify'|trans }}
                                         </a>
                                     {% endif %}
                                 {% endblock %}
                                 {% block autogrid_view_header_delete_button %}
-                                    {% if ag_run(agIsGranted, 'delete', entity) and attributes.button.delete.display_in_grid and view.deleteActionFormView %}
+                                    {% if ag_run(agIsGranted, 'delete', entity) and definition.buttons.delete.inGrid and view.deleteActionFormView %}
                                         <button class="btn btn-sm btn-outline-danger"
                                            type="submit"
                                            form="{{ view.deleteActionFormView.vars.attr.id }}"
@@ -57,11 +57,11 @@
         {% endblock %}
 
         {% block autogrid_view_body %}
-            <tbody class="{{ attributes.html_class.tbody|default('') }}">
+            <tbody class="{{ definition.htmlClasses.tbody|default('') }}">
             {% if view.fieldset.defined %}
                 <tr>
                     <td colspan="2" class="px-0 border-0">
-                        {{ include(attributes.template.fieldset.view|default(ag_template('fieldset.view'))) }}
+                        {{ include(definition.templates['fieldset.view'] ?? ag_template('fieldset.view')) }}
                     </td>
                 </tr>
             {% else %}
@@ -74,7 +74,7 @@
                                         <div class="{{ not loop.first ? 'border-top' }} py-3">
                                             {% block autogrid_view_body_row_label %}
                                                 <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
-                                                    {{ field.attributes.label|trans }}
+                                                    {{ field.definition.label|trans }}
                                                 </div>
                                             {% endblock %}
                                             {% block autogrid_view_body_row_value %}

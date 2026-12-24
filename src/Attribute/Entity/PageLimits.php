@@ -13,23 +13,16 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class PageLimits extends AbstractAttribute
+#[Attribute(Attribute::TARGET_CLASS)]
+class PageLimits implements AttributeInterface
 {
     /**
      * @param int[] $value
      */
-    public function __construct(array $value)
-    {
-        $filteredValue = array_values(
-            array_filter(
-                $value,
-                fn (int $item) => $item > 0
-            )
-        );
-
-        parent::__construct($filteredValue ?: null);
+    public function __construct(
+        public readonly array $value
+    ) {
     }
 }

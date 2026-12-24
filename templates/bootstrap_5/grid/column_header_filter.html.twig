@@ -1,7 +1,7 @@
-{% import attributes.template.icons|default(ag_template('icons')) as ag_icons %}
+{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
 {% set isFilterActive = (attribute(request.filter ?? {}, field.name) is defined) and attribute(request.filter, field.name) is not same as null %}
-{% set linkClass = attributes.html_class.thead_link|default('link-secondary') %}
-{% set linkClassActive = attributes.html_class.thead_link_active|default('link-primary') %}
+{% set linkClass = definition.htmlClasses.theadLink|default('link-secondary') %}
+{% set linkClassActive = definition.htmlClasses.theadLinkActive|default('link-primary') %}
 {% block autogrid_grid_column_header_filter %}
     <span class="dropdown-center">
         {% block autogrid_grid_column_header_filter_icon %}
@@ -22,14 +22,7 @@
                 {% endif %}
                 {{ form_start(form) }}
                 {% block autogrid_grid_column_header_filter_form_fields %}
-                    {% if field.attributes.range_filter is defined %}
-                        {% for searchField in attribute(form, field.name).children %}
-                            {{ form_widget(searchField, {'attr': {'placeholder': field_label(searchField)}}) }}
-                            {{ loop.first ? '<div class="mb-2"></div>' }}
-                        {% endfor %}
-                    {% else %}
-                        {{ form_widget(attribute(form, field.name)) }}
-                    {% endif %}
+                    {{ form_widget(attribute(form, field.name)) }}
                 {% endblock %}
                 {{ form_rest(form) }}
                 {{ form_end(form) }}

@@ -84,7 +84,7 @@ class FilterParameter implements ActionParameterInterface
                 );
             }
             $fieldParameter = $parameters->fields[$field];
-            if (!$fieldParameter->canFilter || $fieldParameter->filterCondition === null) {
+            if (!$fieldParameter->canFilter || $fieldParameter->definition->filter === null) {
                 return sprintf('Invalid request parameter: field "%s" is not filterable', $field);
             }
             if (!$this->isValueValid($fieldValue, $fieldParameter)) {
@@ -100,12 +100,13 @@ class FilterParameter implements ActionParameterInterface
             return true;
         }
         if (is_array($value)) {
+            $filter = $field->definition->filter;
             $conditionAllowsArray = in_array(
-                $field->filterCondition,
+                $filter?->condition,
                 [RangeCondition::class, InCondition::class],
                 true
             );
-            if (!$conditionAllowsArray && empty($field->attributes['form']['options']['multiple'])) {
+            if (!$conditionAllowsArray && empty($filter?->formOptions['multiple'])) {
                 return false;
             }
             foreach ($value as $subValue) {
@@ -128,10 +129,10 @@ class FilterParameter implements ActionParameterInterface
 
     private function normalizeNotScalarValue(mixed $value, FieldParameter $field): ?string
     {
-        if ($value instanceof DateTimeInterface && $field->fieldMapping !== null) {
+        if ($value instanceof DateTimeInterface && $field->definition->fieldMapping !== null) {
             return $this->entityManager
                 ->getConnection()
-                ->convertToDatabaseValue($value, $field->fieldMapping->type);
+                ->convertToDatabaseValue($value, $field->definition->fieldMapping->type);
         }
 
         if (is_object($value) && !$value instanceof DateTimeInterface) {

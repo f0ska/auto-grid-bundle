@@ -13,18 +13,9 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Permission;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS)]
-class DisallowActionsByDefault extends AbstractAttribute
+class DisallowActionsByDefault implements AttributeInterface
 {
-    public function __construct()
-    {
-        parent::__construct(true);
-    }
-
-    public function getCode(): string
-    {
-        return 'permission.' . parent::getCode();
-    }
 }

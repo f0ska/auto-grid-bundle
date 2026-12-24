@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
+use F0ska\AutoGridBundle\Definition\SelectableAction;
 use F0ska\AutoGridBundle\Model\Parameters;
 use Symfony\Component\Form\ChoiceList\View\ChoiceView;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -26,36 +27,35 @@ class ChoiceBuilder
     }
 
     /**
-     * @param Parameters $parameters
      * @return array<string, string>
      */
     public function buildMassChoices(Parameters $parameters): array
     {
-        $choices = [];
-        $actions = $parameters->attributes['mass_action'] ?? [];
-        foreach ($actions as $action) {
-            if ($action['role'] !== null && !$this->authorizationChecker->isGranted($action['role'])) {
-                continue;
-            }
-            $choices[$action['name']] = $action['code'];
-        }
-        return $choices;
+        return $this->buildActionChoices($parameters->definition->massActions);
     }
 
     /**
-     * @param Parameters $parameters
      * @return array<string, string>
      */
     public function buildExportChoices(Parameters $parameters): array
     {
+        return $this->buildActionChoices($parameters->definition->exportActions);
+    }
+
+    /**
+     * @param array<string, SelectableAction> $actions
+     *
+     * @return array<string, string>
+     */
+    private function buildActionChoices(array $actions): array
+    {
         $choices = [];
-        $actions = $parameters->attributes['export_action'] ?? [];
         foreach ($actions as $action) {
-            if ($action['role'] !== null && !$this->authorizationChecker->isGranted($action['role'])) {
-                continue;
+            if ($action->role === null || $this->authorizationChecker->isGranted($action->role)) {
+                $choices[$action->name] = $action->code;
             }
-            $choices[$action['name']] = $action['code'];
         }
+
         return $choices;
     }
 

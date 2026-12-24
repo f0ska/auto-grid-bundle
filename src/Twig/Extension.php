@@ -95,21 +95,21 @@ class Extension extends AbstractExtension
 
     public function agColumnClass(FieldParameter $field, string $area, string $defaultClass = ''): string
     {
-        $classes = $field->attributes['column_html_class'] ?? [];
-        $columnClass = $classes['column'] ?? '';
+        $classes = $field->definition->htmlClasses;
+        $columnClass = $classes->column ?? '';
 
         if ($area === 'column') {
             return trim($columnClass);
         }
 
         $specificClass = match ($area) {
-            'header' => $classes['header'] ?? '',
-            'value' => $classes['value'] ?? '',
+            'header' => $classes->header ?? '',
+            'value' => $classes->value ?? '',
             default => throw new \InvalidArgumentException(sprintf('Unknown column class area "%s".', $area)),
         };
 
         $hasCustomClass = $columnClass !== '' || $specificClass !== '';
-        $useDefaultClass = !($classes['override'] ?? false) || !$hasCustomClass;
+        $useDefaultClass = !$classes->override || !$hasCustomClass;
 
         return trim(implode(' ', array_filter([
             $useDefaultClass ? $defaultClass : '',

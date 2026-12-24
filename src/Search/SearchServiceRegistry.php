@@ -12,27 +12,21 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Search;
 
-use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
+use Psr\Container\ContainerInterface;
 
 class SearchServiceRegistry
 {
-    /**
-     * @var array<string, SearchServiceInterface>
-     */
-    private array $services = [];
-
-    public function __construct(iterable $services)
+    public function __construct(private readonly ContainerInterface $services)
     {
-        /** @var SearchServiceInterface $service */
-        foreach ($services as $service) {
-            $this->services[$service::class] = $service;
-        }
     }
 
-    public function get(string $class): SearchServiceInterface
+    public function has(string $id): bool
     {
-        return $this->services[$class] ?? throw new InvalidGridParameterException(
-            sprintf('Invalid request parameter: unknown search service "%s"', $class)
-        );
+        return $this->services->has($id);
+    }
+
+    public function get(string $id): SearchServiceInterface
+    {
+        return $this->services->get($id);
     }
 }

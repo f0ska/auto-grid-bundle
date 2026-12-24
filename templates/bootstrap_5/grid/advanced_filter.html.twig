@@ -1,7 +1,7 @@
-{% import attributes.template.icons|default(ag_template('icons')) as ag_icons %}
+{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
 {% if view.advancedFilterFormView and ag_run(agIsGranted, 'advanced_filter') %}
-    {% set advancedFilterDisplay = attributes.advanced_filter|default(false) is iterable ? attributes.advanced_filter|default({}).display|default('modal') : 'modal' %}
-    {% set advancedFilterCollapsed = attributes.advanced_filter|default(false) is iterable ? attributes.advanced_filter|default({}).collapsed|default(true) : true %}
+    {% set advancedFilterDisplay = definition.advancedFilter.display|default('modal') %}
+    {% set advancedFilterCollapsed = definition.advancedFilter.collapsed ?? true %}
     {% set advancedFilterOpen = request.filter is defined or not advancedFilterCollapsed %}
     {% if advancedFilterDisplay == 'inline' %}
         {% block autogrid_grid_advanced_filter_inline %}
@@ -76,7 +76,7 @@
                     {% endif %}
                     {% block autogrid_grid_advanced_filter_inline_form %}
                         {{ form_start(view.advancedFilterFormView) }}
-                        {{ include(attributes.template.grid.advanced_filter_fields|default(ag_template('grid.advanced_filter_fields'))) }}
+                        {{ include(definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
                         {{ form_rest(view.advancedFilterFormView) }}
                         {{ form_end(view.advancedFilterFormView) }}
                     {% endblock %}
@@ -131,7 +131,7 @@
                                         {% endif %}
                                         {% block autogrid_grid_advanced_filter_form %}
                                             {{ form_start(view.advancedFilterFormView) }}
-                                            {{ include(attributes.template.grid.advanced_filter_fields|default(ag_template('grid.advanced_filter_fields'))) }}
+                                            {{ include(definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
                                             {{ form_rest(view.advancedFilterFormView) }}
                                             {{ form_end(view.advancedFilterFormView) }}
                                         {% endblock %}

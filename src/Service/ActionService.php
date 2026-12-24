@@ -16,6 +16,7 @@ use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\GridActionNotFoundException;
 use F0ska\AutoGridBundle\Exception\GridException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
+use F0ska\AutoGridBundle\Metadata\DefinitionChecker;
 use F0ska\AutoGridBundle\Model\AutoGrid;
 
 class ActionService
@@ -25,7 +26,8 @@ class ActionService
         private readonly ActionListService $actionList,
         private readonly ActionParametersListService $actionParametersList,
         private readonly ParametersService $parametersService,
-        private readonly CustomizationService $customizationService
+        private readonly CustomizationService $customizationService,
+        private readonly DefinitionChecker $definitionChecker
     ) {
     }
 
@@ -38,12 +40,12 @@ class ActionService
         $parameters = $this->parametersService->createParametersModel(
             $commonParameters + [
                 'agId' => $autoGrid->getId(),
+                'definition' => $autoGrid->getDefinition(),
+                'containerId' => $autoGrid->getContainerId(),
                 'query' => [
                     'expression' => $autoGrid->getQueryExpression(),
                     'parameters' => $autoGrid->getQueryParameters(),
                     'context' => $autoGrid->getGridContext(),
-                    'has_dql' => false,
-                    'virtual_alias_map' => [],
                 ],
                 'customization' => $autoGrid->getCustomizationParameters(),
                 'mode' => $autoGrid->getMode(),
@@ -79,6 +81,9 @@ class ActionService
 
             $this->viewService->prepareView($parameters);
             $this->customizationService->executeCustomizations($autoGrid, $parameters);
+            if ($parameters->synchronizeDefinition() || $parameters->definition !== $autoGrid->getDefinition()) {
+                $this->definitionChecker->check($parameters->definition);
+            }
             $actionObject->execute($autoGrid, $parameters);
         } catch (GridException $exception) {
             $parameters->message = $exception->getMessage();

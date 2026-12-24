@@ -48,7 +48,7 @@ class GridUrlGenerator
 
         $request = array_filter($request, $callback);
 
-        if (!empty($parameters->attributes['route'][$action])) {
+        if (isset($parameters->definition->routes[$action])) {
             return $this->buildCustomRouteUrl($action, $request, $parameters);
         }
 
@@ -63,7 +63,7 @@ class GridUrlGenerator
 
     private function buildActionParams(Parameters $parameters, string $action, array $params): array
     {
-        $result = ['_fragment' => $parameters->attributes['container_id']];
+        $result = ['_fragment' => $parameters->containerId];
         if ($this->configuration->isSingleParamRequest()) {
             $result[$this->configuration->getSingleParamRequestCode()] = $this->encoderService
                 ->encodeAction($parameters->agId, $action, $params)
@@ -81,16 +81,15 @@ class GridUrlGenerator
 
     private function buildCustomRouteUrl(string $action, array $request, Parameters $parameters): string
     {
-        $prefix = $parameters->route['custom_prefix'];
-        $route = ($prefix ?? '') . ($parameters->attributes['route'][$action]['route'] ?? $action);
-        $params = $parameters->attributes['route'][$action]['parameters'];
+        $definition = $parameters->definition->routes[$action];
+        $route = ($parameters->route['custom_prefix'] ?? '') . $definition->route;
         $finalParams = [];
 
         if (!empty($request['id'])) {
             $finalParams['id'] = (int) $request['id'];
         }
 
-        foreach ($params as $key) {
+        foreach ($definition->parameters as $key) {
             if (isset($parameters->route['custom_params'][$key])) {
                 $finalParams[$key] = $parameters->route['custom_params'][$key];
             } elseif (isset($parameters->route['params'][$key])) {

@@ -50,8 +50,8 @@ class SearchParameter implements ActionParameterInterface
             return null;
         }
 
-        $minLength = (int) $parameters->attributes['searchable']['min_length'];
-        $maxLength = (int) $parameters->attributes['searchable']['max_length'];
+        $minLength = $parameters->definition->search->minLength;
+        $maxLength = $parameters->definition->search->maxLength;
         $length = mb_strlen($term, 'UTF-8');
 
         if ($length < $minLength || $length > $maxLength) {
@@ -69,7 +69,7 @@ class SearchParameter implements ActionParameterInterface
 
     private function isSearchAllowed(Parameters $parameters): bool
     {
-        return !empty($parameters->attributes['searchable']['fields'])
+        return $parameters->definition->search !== null
             && !empty($parameters->permissions['search']);
     }
 
@@ -82,7 +82,7 @@ class SearchParameter implements ActionParameterInterface
             return [];
         }
 
-        if (empty($parameters->attributes['searchable']['field_selector'])) {
+        if (!$parameters->definition->search->fieldSelector) {
             throw new InvalidGridParameterException('Invalid request parameter: search fields selector is not enabled');
         }
 
@@ -90,7 +90,7 @@ class SearchParameter implements ActionParameterInterface
             throw new InvalidGridParameterException('Invalid request parameter: search fields must be a list');
         }
 
-        $configuredFields = $parameters->attributes['searchable']['fields'];
+        $configuredFields = $parameters->definition->search->fields;
         $fields = [];
         foreach ($value as $field) {
             if (!is_scalar($field)) {

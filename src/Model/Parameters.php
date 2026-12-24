@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Model;
 
+use F0ska\AutoGridBundle\Definition\EntityDefinition;
+use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Service\RowActionPermissionService;
 use F0ska\AutoGridBundle\Service\ParametersService;
 use F0ska\AutoGridBundle\ValueObject\AutoGridMode;
@@ -25,12 +27,17 @@ class Parameters
     public string $action = '';
     public array $route;
     public string $agId;
-    public array $permissions;
+    public array $permissions = [];
     public array $request = [];
-    public array $attributes;
+    /** Entity-level options; a field option is changed through $fields. */
+    public EntityDefinition $definition;
+    public string $containerId = '';
+    public string $containerClass = '';
+    /** @var array<string, bool> Visible parts of the page around the grid. */
+    public array $chrome = [];
     /** @var FieldParameter[] */
     public array $fields = [];
-    public array $query;
+    public array $query = [];
     public ?string $message = null;
     public ViewParameter $view;
     public array $customization = [];
@@ -87,6 +94,34 @@ class Parameters
         return $this->parametersService->getActionUrl($action, $params, $this);
     }
 
+    /**
+     * @return array<string, FieldParameter> Fields that a DQL subquery provides, by name.
+     */
+    public function getDqlFields(): array
+    {
+        return array_filter(
+            $this->fields,
+            static fn(FieldParameter $field): bool => $field->definition->kind === FieldKind::Virtual
+                && $field->definition->dql !== null
+        );
+    }
+
+    /**
+     * Applies replaced or added field definitions to the entity definition, which checks them together.
+     */
+    public function synchronizeDefinition(): bool
+    {
+        $isChanged = false;
+        foreach ($this->fields as $name => $field) {
+            if (($this->definition->fields[$name] ?? null) !== $field->definition) {
+                $this->definition = $this->definition->withField($field->definition);
+                $isChanged = true;
+            }
+        }
+
+        return $isChanged;
+    }
+
     public function initPagination(int $totalResults): void
     {
         $limit = $this->view->pagination['limit'];
@@ -100,7 +135,7 @@ class Parameters
 
     public function getActionTemplate(string $code): string
     {
-        return $this->attributes['template']['action'][$code] ?? $this->parametersService->getTemplate(
+        return $this->definition->templates['action.' . $code] ?? $this->parametersService->getTemplate(
             'action.' . $code
         );
     }
@@ -112,7 +147,10 @@ class Parameters
         $parameters['agId'] = $this->agId;
         $parameters['permissions'] = $this->permissions;
         $parameters['request'] = $this->request;
-        $parameters['attributes'] = $this->attributes;
+        $parameters['definition'] = $this->definition;
+        $parameters['containerId'] = $this->containerId;
+        $parameters['containerClass'] = $this->containerClass;
+        $parameters['chrome'] = $this->chrome;
         $parameters['fields'] = $this->fields;
         $parameters['query'] = $this->query;
         $parameters['view'] = $this->view;

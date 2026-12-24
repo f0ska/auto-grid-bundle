@@ -15,7 +15,7 @@
                                     {% set field = attribute(fields, fieldName) %}
                                     <div class="{{ not loop.first ? 'border-top' }} py-3">
                                         <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
-                                            {{ field.attributes.label|trans }}
+                                            {{ field.definition.label|trans }}
                                         </div>
                                         <div class="text-body-emphasis lh-base">
                                             {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}
@@ -35,7 +35,7 @@
                         {% set field = attribute(fields, fieldName) %}
                         <div class="{{ not loop.first ? 'border-top' }} py-3">
                             <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
-                                {{ field.attributes.label|trans }}
+                                {{ field.definition.label|trans }}
                             </div>
                             <div class="text-body-emphasis lh-base">
                                 {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}

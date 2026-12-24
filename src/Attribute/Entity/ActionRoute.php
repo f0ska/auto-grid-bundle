@@ -13,30 +13,19 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
-class ActionRoute extends AbstractAttribute
+class ActionRoute implements AttributeInterface
 {
-    private string $action;
-
     /**
-     * @param string $action
-     * @param string|null $route It will use action name if empty.
-     * @param array<string> $parameters Flat list of parameters to use (from request or provided by factory).
+     * @param string|null $route The action name is used if empty.
+     * @param array<string> $parameters Names of parameters to take from the request or from the factory.
      */
-    public function __construct(string $action, ?string $route = null, array $parameters = [])
-    {
-        $this->action = $action;
-        $value = [
-            'route' => $route,
-            'parameters' => $parameters,
-        ];
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'route.' . $this->action;
+    public function __construct(
+        public readonly string $action,
+        public readonly ?string $route = null,
+        public readonly array $parameters = []
+    ) {
     }
 }

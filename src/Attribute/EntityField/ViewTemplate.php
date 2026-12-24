@@ -13,13 +13,13 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-class ViewTemplate extends AbstractAttribute
+class ViewTemplate implements AttributeInterface
 {
-    public function __construct(public string $template)
-    {
-        parent::__construct($template);
+    public function __construct(
+        public readonly string $template
+    ) {
     }
 }

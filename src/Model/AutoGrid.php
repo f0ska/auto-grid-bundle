@@ -14,13 +14,13 @@ namespace F0ska\AutoGridBundle\Model;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Query\Expr;
+use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Exception\RenderException;
 use F0ska\AutoGridBundle\ValueObject\AutoGridMode;
 use Symfony\Component\HttpFoundation\Response;
 
 class AutoGrid
 {
-    private string $agId;
     private ?Response $response = null;
     private ?string $template = null;
     /**
@@ -37,9 +37,21 @@ class AutoGrid
     private array $gridContext = [];
     private AutoGridMode $mode = AutoGridMode::Default;
 
-    public function __construct(string $agId)
+    public function __construct(
+        private readonly string $agId,
+        private readonly EntityDefinition $definition,
+        private readonly string $containerId
+    ) {
+    }
+
+    public function getDefinition(): EntityDefinition
     {
-        $this->agId = $agId;
+        return $this->definition;
+    }
+
+    public function getContainerId(): string
+    {
+        return $this->containerId;
     }
 
     public function getId(): string

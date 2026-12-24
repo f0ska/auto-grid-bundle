@@ -13,13 +13,13 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS)]
-class Title extends AbstractAttribute
+class Title implements AttributeInterface
 {
-    public function __construct(string $value)
-    {
-        parent::__construct($value);
+    public function __construct(
+        public readonly string $value
+    ) {
     }
 }

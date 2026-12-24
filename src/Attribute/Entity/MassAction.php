@@ -13,22 +13,15 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
-class MassAction extends AbstractAttribute
+class MassAction implements AttributeInterface
 {
-    private readonly string $code;
-
-    public function __construct(string $name, ?string $code = null, ?string $role = null)
-    {
-        $this->code = $this->normalizeCode($code ?? $name);
-        $value = ['name' => $name, 'code' => $this->code, 'role' => $role];
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'mass_action.' . $this->code;
+    public function __construct(
+        public readonly string $name,
+        public readonly ?string $code = null,
+        public readonly ?string $role = null
+    ) {
     }
 }

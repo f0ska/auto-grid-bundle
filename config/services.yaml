@@ -8,6 +8,24 @@ services:
         resource: '../src/{Builder/*,Service/*,Factory/*}'
         autowire: true
 
+    F0ska\AutoGridBundle\Metadata\:
+        resource: '../src/Metadata/*'
+        exclude: '../src/Metadata/AttributeList.php'
+        autowire: true
+
+    # Form types of the bundle by Doctrine type, for types whose form Symfony does not guess.
+    F0ska\AutoGridBundle\Metadata\FormGuesser:
+        autowire: true
+        arguments:
+            $ownFormTypes:
+                json: &json { type: F0ska\AutoGridBundle\Form\Type\JsonType, options: { } }
+                jsonb: *json
+                json_object: &object { type: F0ska\AutoGridBundle\Form\Type\JsonType, options: { as_object: true } }
+                jsonb_object: *object
+                object: *object
+                simple_array: &array { type: F0ska\AutoGridBundle\Form\Type\SimpleArrayType, options: { } }
+                array: *array
+
     F0ska\AutoGridBundle\Twig\:
         resource: '../src/Twig/*'
         lazy: true
@@ -51,9 +69,8 @@ services:
 
     F0ska\AutoGridBundle\View\ViewServiceRegistry:
         autowire: true
-        lazy: true
         arguments:
-            $services: !tagged_iterator 'autogrid.view_service'
+            $services: !tagged_locator 'autogrid.view_service'
 
     F0ska\AutoGridBundle\RowActionPermission\RowActionPermissionRegistry:
         autowire: true
@@ -63,9 +80,8 @@ services:
 
     F0ska\AutoGridBundle\Search\SearchServiceRegistry:
         autowire: true
-        lazy: true
         arguments:
-            $services: !tagged_iterator 'autogrid.search_service'
+            $services: !tagged_locator 'autogrid.search_service'
 
     F0ska\AutoGridBundle\Service\ConfigurationService:
         autowire: true
@@ -86,9 +102,8 @@ services:
 
     F0ska\AutoGridBundle\Service\FilterConditionListService:
         autowire: true
-        lazy: true
         arguments:
-            $conditions: !tagged_iterator 'autogrid.filter_condition'
+            $conditions: !tagged_locator 'autogrid.filter_condition'
 
     F0ska\AutoGridBundle\Service\CustomizationService:
         autowire: true

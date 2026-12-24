@@ -18,27 +18,10 @@ use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 #[Attribute(Attribute::TARGET_PROPERTY)]
 class Sortable implements AttributeInterface
 {
-    private array $value;
-
     public function __construct(
-        ?string $direction = null,
-        int $priority = 0,
-        bool $allowed = true
+        public readonly ?string $direction = null,
+        public readonly int $priority = 0,
+        public readonly bool $allowed = true
     ) {
-        $this->value = [
-            'direction' => $direction,
-            'priority'  => $priority,
-            'can_sort'  => $allowed,
-        ];
-    }
-
-    public function getCode(): string
-    {
-        return 'sortable';
-    }
-
-    public function getValue(): array
-    {
-        return $this->value;
     }
 }

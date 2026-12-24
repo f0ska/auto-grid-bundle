@@ -13,23 +13,16 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class ColumnHtmlClass extends AbstractAttribute
+#[Attribute(Attribute::TARGET_PROPERTY)]
+class ColumnHtmlClass implements AttributeInterface
 {
-    public function __construct(?string $columnClass = null, ?string $headerClass = null, ?string $valueClass = null, bool $override = false)
-    {
-        $value = array_filter([
-            'column' => $columnClass,
-            'header' => $headerClass,
-            'value' => $valueClass,
-        ], fn ($v) => $v !== null);
-
-        if ($override) {
-            $value['override'] = true;
-        }
-
-        parent::__construct($value);
+    public function __construct(
+        public readonly ?string $columnClass = null,
+        public readonly ?string $headerClass = null,
+        public readonly ?string $valueClass = null,
+        public readonly bool $override = false
+    ) {
     }
 }

@@ -13,44 +13,21 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
-class AssociatedField extends AbstractAttribute
+class AssociatedField implements AttributeInterface
 {
-    private string $key;
-
     /**
-     * @param string $name
-     * @param string|null $label
-     * @param int|null $position
-     * @param bool|null $canFilter
-     * @param bool|null $canSort
-     * @param array<string, string|int|bool|array> $options
+     * @param list<AttributeInterface> $options Field attributes that apply to the associated field.
      */
     public function __construct(
-        string $name,
-        ?string $label = null,
-        ?int $position = null,
-        ?bool $canFilter = null,
-        ?bool $canSort = null,
-        array $options = []
+        public readonly string $name,
+        public readonly ?string $label = null,
+        public readonly ?int $position = null,
+        public readonly ?bool $canFilter = null,
+        public readonly ?bool $canSort = null,
+        public readonly array $options = []
     ) {
-        $this->key = $name;
-
-        $value = array_merge($options, array_filter([
-            'name' => $name,
-            'label' => $label,
-            'position' => $position,
-            'can_filter' => $canFilter,
-            'can_sort' => $canSort,
-        ], fn ($v) => $v !== null));
-
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'fields.' . $this->key;
     }
 }

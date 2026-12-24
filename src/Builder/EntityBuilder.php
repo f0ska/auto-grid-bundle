@@ -15,7 +15,6 @@ namespace F0ska\AutoGridBundle\Builder;
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
 use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\MetaDataService;
 use LogicException;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
@@ -23,7 +22,6 @@ class EntityBuilder
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly MetaDataService $metaDataService,
         private readonly GridQueryBuilder $queryBuilder,
         private readonly PropertyAccessorInterface $propertyAccessor
     ) {
@@ -31,7 +29,7 @@ class EntityBuilder
 
     public function getNewEntity(Parameters $parameters): object
     {
-        $class = $this->getEntityClass($parameters);
+        $class = $parameters->definition->entityClass;
         $entity = new $class();
         $this->applyContextDefaults($entity, $parameters);
 
@@ -56,17 +54,6 @@ class EntityBuilder
         return $entity;
     }
 
-    /**
-     * @param Parameters $parameters
-     * @return class-string
-     */
-    private function getEntityClass(Parameters $parameters): string
-    {
-        $agId = $parameters->agId;
-        $metadata = $this->metaDataService->getMetadata($agId);
-        return $metadata->rootEntityName;
-    }
-
     private function applyContextDefaults(object $entity, Parameters $parameters): void
     {
         if (empty($parameters->query['context'])) {
@@ -81,7 +68,7 @@ class EntityBuilder
     private function findEntity(Parameters $parameters): ?object
     {
         $entityId = $parameters->request['id'] ?? null;
-        $class = $this->getEntityClass($parameters);
+        $class = $parameters->definition->entityClass;
         $repository = $this->entityManager->getRepository($class);
         $entity = $repository->find($entityId);
         if ($this->shouldLoadEntityWithQueryScope($parameters)) {
@@ -94,7 +81,7 @@ class EntityBuilder
     private function shouldLoadEntityWithQueryScope(Parameters $parameters): bool
     {
         return !empty($parameters->query['expression'])
-            || !empty($parameters->query['has_dql'])
+            || $parameters->getDqlFields() !== []
             || !empty($parameters->query['context']);
     }
 }

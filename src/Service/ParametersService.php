@@ -13,19 +13,15 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Service;
 
 use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\ValueObject\AutoGridMode;
 
 class ParametersService
 {
-    public const MAPPING_FIELD               = 'field';
-    public const MAPPING_ASSOC               = 'associated';
-    public const MAPPING_ASSOCIATED_SUBFIELD = 'associated_subfield';
-    public const MAPPING_PURE_VIRTUAL        = 'pure_virtual';
-
     public function __construct(
         private readonly ConfigurationService $configuration,
         private readonly GridUrlGenerator $urlGenerator,
-        private readonly EntityAttributesBuilder $entityAttributesBuilder,
         private readonly FieldBuilder $fieldBuilder,
+        private readonly PermissionService $permissionService,
         private readonly RowActionPermissionService $rowActionPermissionService
     ) {
     }
@@ -33,7 +29,17 @@ class ParametersService
     public function createParametersModel(array $initialParameters): Parameters
     {
         $parameters = new Parameters($initialParameters, $this, $this->rowActionPermissionService);
-        $this->buildAttributes($parameters);
+        $parameters->containerClass = $this->configuration->getFriendlyId();
+        $parameters->permissions = $this->permissionService->getEntityPermissions(
+            $parameters->definition,
+            $parameters->agId
+        );
+        $parameters->chrome = array_fill_keys(
+            ['title', 'grid_create', 'form_header', 'view_header', 'scroll_top'],
+            $parameters->mode !== AutoGridMode::Embedded
+        );
+        $this->fieldBuilder->build($parameters);
+
         return $parameters;
     }
 
@@ -46,21 +52,4 @@ class ParametersService
     {
         return $this->urlGenerator->generate($action, $params, $parameters);
     }
-
-    private function buildAttributes(Parameters $parameters): void
-    {
-        $this->buildEntityFields($parameters);
-        $this->buildEntityAttributes($parameters);
-    }
-
-    private function buildEntityAttributes(Parameters $parameters): void
-    {
-        $this->entityAttributesBuilder->build($parameters);
-    }
-
-    private function buildEntityFields(Parameters $parameters): void
-    {
-        $this->fieldBuilder->build($parameters);
-    }
-
 }

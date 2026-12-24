@@ -5,21 +5,21 @@
                 <span style="display: inline-flex; align-items: center; flex-shrink: 0;">
                     {% block autogrid_grid_column_header_sort %}
                         {% if (field.canSort) %}
-                            {{ include(attributes.template.grid.column_header_sort|default(ag_template('grid.column_header_sort'))) }}
+                            {{ include(definition.templates['grid.column_header_sort'] ?? ag_template('grid.column_header_sort')) }}
                         {% endif %}
                     {% endblock %}
                 </span>
 
-                <span style="display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ field.attributes.label|trans }}">
+                <span style="display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ field.definition.label|trans }}">
                     {% block autogrid_grid_column_header_label %}
-                        {{ field.attributes.label|trans }}
+                        {{ field.definition.label|trans }}
                     {% endblock %}
                 </span>
 
                 <span style="display: inline-flex; align-items: center; flex-shrink: 0;">
                     {% block autogrid_grid_column_header_filter %}
                         {% if (field.canFilter and ag_run(agIsGranted, 'filter')) %}
-                            {{ include(attributes.template.grid.column_header_filter|default(ag_template('grid.column_header_filter'))) }}
+                            {{ include(definition.templates['grid.column_header_filter'] ?? ag_template('grid.column_header_filter')) }}
                         {% endif %}
                     {% endblock %}
                 </span>

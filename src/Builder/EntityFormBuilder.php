@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
+use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Model\FieldParameter;
 use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\ParametersService;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -153,13 +153,14 @@ class EntityFormBuilder
                     }
                     continue;
                 }
+                $definition = $field->definition;
                 if (
-                    !empty($field->associationMapping->mappedBy)
-                    || $field->mappingType === ParametersService::MAPPING_ASSOCIATED_SUBFIELD
+                    !empty($definition->associationMapping->mappedBy)
+                    || $definition->kind === FieldKind::AssociatedSubfield
                 ) {
                     continue;
                 }
-                if ($field->mappingType === ParametersService::MAPPING_FIELD && $field->fieldMapping?->id) {
+                if ($definition->kind === FieldKind::Scalar && $definition->fieldMapping?->id) {
                     if ($builder->has($field->name)) {
                         $builder->remove($field->name);
                     }
@@ -176,23 +177,16 @@ class EntityFormBuilder
         if ($builder->has($field->name)) {
             return;
         }
-        $options = $field->attributes['form']['options'] ?? [];
-        $type = $field->attributes['form']['type'] ?? null;
         if (!$field->canEdit) {
             return;
         }
-        if (!isset($options['label']) && isset($field->attributes['label'])) {
-            $options['label'] = $field->attributes['label'];
-        }
-        $builder->add($field->name, $type, $options);
-        if (!empty($field->attributes['form']['transformer'])) {
-            $builder->get($field->name)->addModelTransformer($field->attributes['form']['transformer']);
-        }
+        $options = $field->definition->formOptions;
+        $options['label'] ??= $field->definition->label;
+        $builder->add($field->name, $field->definition->formType, $options);
     }
 
     private function getFormType(string $action, Parameters $parameters): string
     {
-        $attr = $parameters->attributes;
-        return $attr['form_type'][$action] ?? FormType::class;
+        return $parameters->definition->formTypes[$action] ?? FormType::class;
     }
 }

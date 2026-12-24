@@ -76,7 +76,7 @@ class FormFacade
 
         $advancedFilterForm = null;
         $advancedFilterFormView = null;
-        if (!empty($parameters->attributes['advanced_filter'])) {
+        if ($parameters->definition->advancedFilter !== null) {
             $form = $this->filterFormBuilder->buildAdvancedFilterForm($parameters);
             foreach ($form->all() as $formField) {
                 $value = $parameters->request['filter'][$formField->getName()] ?? null;

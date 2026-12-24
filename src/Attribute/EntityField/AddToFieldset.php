@@ -13,16 +13,13 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-use function Symfony\Component\String\u;
-
-#[Attribute]
-class AddToFieldset extends AbstractAttribute
+#[Attribute(Attribute::TARGET_PROPERTY)]
+class AddToFieldset implements AttributeInterface
 {
-    public function __construct(string $nameOrCode)
-    {
-        $value = u($nameOrCode)->ascii()->snake()->toString();
-        parent::__construct($value);
+    public function __construct(
+        public readonly string $nameOrCode
+    ) {
     }
 }

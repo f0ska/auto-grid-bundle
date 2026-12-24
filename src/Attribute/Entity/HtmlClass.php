@@ -13,50 +13,28 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class HtmlClass extends AbstractAttribute
+#[Attribute(Attribute::TARGET_CLASS)]
+class HtmlClass implements AttributeInterface
 {
     public function __construct(
-        ?string $table = null,
-        ?string $thead = null,
-        ?string $tfoot = null,
-        ?string $tbody = null,
-        ?string $theadBtn = null,
-        ?string $tbodyBtn = null,
-        ?string $tfootBtn = null,
-        ?string $theadLink = null,
-        ?string $theadLinkActive = null,
-        ?string $theadBtnActive = null,
-        ?string $actionColumn = null,
-        ?string $massActionColumn = null,
-        ?string $actionColumnHeader = null,
-        ?string $massActionColumnHeader = null,
-        ?string $actionColumnValue = null,
-        ?string $massActionColumnValue = null
+        public readonly ?string $table = null,
+        public readonly ?string $thead = null,
+        public readonly ?string $tfoot = null,
+        public readonly ?string $tbody = null,
+        public readonly ?string $theadBtn = null,
+        public readonly ?string $tbodyBtn = null,
+        public readonly ?string $tfootBtn = null,
+        public readonly ?string $theadLink = null,
+        public readonly ?string $theadLinkActive = null,
+        public readonly ?string $theadBtnActive = null,
+        public readonly ?string $actionColumn = null,
+        public readonly ?string $massActionColumn = null,
+        public readonly ?string $actionColumnHeader = null,
+        public readonly ?string $massActionColumnHeader = null,
+        public readonly ?string $actionColumnValue = null,
+        public readonly ?string $massActionColumnValue = null
     ) {
-        $value = array_filter(
-            [
-                'table' => $table,
-                'thead' => $thead,
-                'tfoot' => $tfoot,
-                'tbody' => $tbody,
-                'thead_btn' => $theadBtn,
-                'tbody_btn' => $tbodyBtn,
-                'tfoot_btn' => $tfootBtn,
-                'thead_link' => $theadLink,
-                'thead_link_active' => $theadLinkActive,
-                'thead_btn_active' => $theadBtnActive,
-                'action_column' => $actionColumn,
-                'mass_action_column' => $massActionColumn,
-                'action_column_header' => $actionColumnHeader,
-                'mass_action_column_header' => $massActionColumnHeader,
-                'action_column_value' => $actionColumnValue,
-                'mass_action_column_value' => $massActionColumnValue,
-            ]
-        );
-
-        parent::__construct($value);
     }
 }

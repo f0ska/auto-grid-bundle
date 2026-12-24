@@ -24,7 +24,7 @@ class RedirectService
         $actions = !$form->isValid() ? [$parameters->action] : [
             $form->getExtraData()['redirect'] ?? null,
             $parameters->request['redirect'] ?? null,
-            $parameters->attributes['redirect_on_submit'] ?? null,
+            $parameters->definition->redirectOnSubmit,
             'view',
             'grid',
             'edit',

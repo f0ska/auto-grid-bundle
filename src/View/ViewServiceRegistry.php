@@ -13,31 +13,23 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\View;
 
 use F0ska\AutoGridBundle\Exception\ViewServiceNotFoundException;
+use Psr\Container\ContainerInterface;
 
 class ViewServiceRegistry
 {
-    /** @var array<string, ViewServiceInterface> */
-    private array $services = [];
-
-    /**
-     * @param iterable<ViewServiceInterface> $services
-     */
-    public function __construct(iterable $services)
+    public function __construct(private readonly ContainerInterface $services)
     {
-        foreach ($services as $service) {
-            $this->services[get_class($service)] = $service;
-        }
     }
 
     public function get(string $id): ViewServiceInterface
     {
-        return $this->services[$id] ?? throw new ViewServiceNotFoundException(
+        return $this->has($id) ? $this->services->get($id) : throw new ViewServiceNotFoundException(
             sprintf('View service "%s" not found.', $id)
         );
     }
 
     public function has(string $id): bool
     {
-        return isset($this->services[$id]);
+        return $this->services->has($id);
     }
 }

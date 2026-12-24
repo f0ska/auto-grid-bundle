@@ -1,0 +1,252 @@
+<?php
+/*
+ * This file is part of the F0ska/AutoGrid package.
+ *
+ * (c) Victor Shvets
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+declare(strict_types=1);
+
+namespace F0ska\AutoGridBundle\Metadata;
+
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping\FieldMapping;
+use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
+use F0ska\AutoGridBundle\Service\ConfigurationService;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TimeType;
+use Symfony\Component\Form\FormRegistryInterface;
+use Symfony\Component\Form\Guess\Guess;
+use Symfony\Component\Form\Guess\TypeGuess;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\NotNull;
+
+/**
+ * Chooses the form of a field with the type guessers of Symfony; options of the developer win over every guess.
+ *
+ * @internal
+ */
+final class FormGuesser
+{
+    /** Types that the guessers of Symfony treat as plain text. */
+    private const array DATE_POINT_FORM_TYPES = [
+        TypesCompatibility::TYPES_DATE_POINT => DateTimeType::class,
+        TypesCompatibility::TYPES_DAY_POINT  => DateType::class,
+        TypesCompatibility::TYPES_TIME_POINT => TimeType::class,
+    ];
+
+    /**
+     * @param array<string, array{type: class-string, options: array<string, mixed>}> $ownFormTypes
+     *     Form types of the bundle by Doctrine type.
+     */
+    public function __construct(
+        private readonly FormRegistryInterface $formRegistry,
+        private readonly ConfigurationService $configuration,
+        private readonly array $ownFormTypes
+    ) {
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<string, mixed> $options Options set by the developer.
+     *
+     * @return array{class-string, array<string, mixed>} Form type and options.
+     */
+    public function guessField(string $class, FieldMapping $mapping, array $options): array
+    {
+        $guess = $this->formRegistry->getTypeGuesser()?->guessType($class, $mapping->fieldName);
+        if ($guess?->getType() === CheckboxType::class && $this->configuration->formBooleanAsSelect()) {
+            return [ChoiceType::class, $options + [
+                'required' => true,
+                'expanded' => false,
+                'choices'  => ['f0ska.autogrid.choice.yes' => '1', 'f0ska.autogrid.choice.no' => '0'],
+            ]];
+        }
+
+        [$type, $guessedOptions] = $this->guessType($guess, $mapping);
+        $options += $guessedOptions;
+        if ($type === NumberType::class) {
+            $options += ['html5' => true];
+        }
+        if ($mapping->scale > 0) {
+            $options['attr'] = ($options['attr'] ?? []) + ['step' => 0.1 ** $mapping->scale];
+        }
+
+        $options = $this->addLength($class, $mapping, $type, $options);
+
+        return [$type, $this->addRequired($class, $mapping, $options)];
+    }
+
+    /**
+     * @param class-string $class
+     * @param class-string|null $type Form type set by the developer.
+     * @param array<string, mixed> $options Options set by the developer.
+     *
+     * @return array{class-string, array<string, mixed>} Form type and options, without a guess for the label.
+     */
+    public function guessAssociation(
+        string $class,
+        string $property,
+        string $targetClass,
+        bool $toMany,
+        ?string $type,
+        array $options
+    ): array {
+        if ($type !== null) {
+            return [
+                $type,
+                $this->isFormType($type, EntityType::class)
+                    ? $options + ['class' => $targetClass, 'multiple' => $toMany]
+                    : $options,
+            ];
+        }
+
+        $guesser = $this->formRegistry->getTypeGuesser();
+        $guess = $guesser?->guessType($class, $property);
+        $options += $guess?->getOptions() ?? ['class' => $targetClass, 'multiple' => $toMany];
+        $required = $guesser?->guessRequired($class, $property);
+        if ($required !== null) {
+            $options += ['required' => $required->getValue()];
+        }
+
+        return [$guess?->getType() ?? EntityType::class, $options];
+    }
+
+    /**
+     * Whether the type is the parent type or inherits from it.
+     *
+     * @param class-string $type
+     * @param class-string $parent
+     */
+    public function isFormType(string $type, string $parent): bool
+    {
+        for ($resolved = $this->formRegistry->getType($type); $resolved !== null; $resolved = $resolved->getParent()) {
+            if ($resolved->getInnerType() instanceof $parent) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Keeps the options that the type accepts.
+     *
+     * @param class-string $type
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    public function filterOptions(string $type, array $options): array
+    {
+        $resolver = $this->formRegistry->getType($type)->getOptionsResolver();
+
+        return array_filter(
+            $options,
+            static fn(string $option): bool => $resolver->isDefined($option),
+            ARRAY_FILTER_USE_KEY
+        );
+    }
+
+    /**
+     * @return array{class-string, array<string, mixed>}
+     */
+    private function guessType(?TypeGuess $guess, FieldMapping $mapping): array
+    {
+        // Only a guesser of the application is that sure about types which Symfony does not know.
+        if ($guess === null || $guess->getConfidence() < Guess::HIGH_CONFIDENCE) {
+            if (isset($this->ownFormTypes[$mapping->type])) {
+                $form = $this->ownFormTypes[$mapping->type];
+
+                return [$form['type'], $form['options']];
+            }
+            if (isset(self::DATE_POINT_FORM_TYPES[$mapping->type])) {
+                return [self::DATE_POINT_FORM_TYPES[$mapping->type], ['input' => 'date_point']];
+            }
+            // The guesser of Symfony reads the type of the property and does not see a private one of a parent class.
+            if ($mapping->enumType !== null) {
+                return [EnumType::class, ['class' => $mapping->enumType]];
+            }
+        }
+
+        return $guess === null ? [TextType::class, []] : [$guess->getType(), $guess->getOptions()];
+    }
+
+    /**
+     * @param class-string $class
+     * @param class-string $type
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private function addLength(string $class, FieldMapping $mapping, string $type, array $options): array
+    {
+        if (isset($this->ownFormTypes[$mapping->type]) || !$this->isFormType($type, TextType::class)) {
+            return $options;
+        }
+
+        $length = $this->formRegistry->getTypeGuesser()?->guessMaxLength($class, $mapping->fieldName)?->getValue();
+        if ($length === null) {
+            return $options;
+        }
+
+        $options['attr'] = ($options['attr'] ?? []) + ['maxlength' => $length];
+        if ($mapping->length === null) {
+            return $options;
+        }
+
+        $effectiveLength = min($mapping->length, (int) $options['attr']['maxlength'] ?: $mapping->length);
+
+        return $this->addConstraint($options, new Length(max: $effectiveLength));
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private function addRequired(string $class, FieldMapping $mapping, array $options): array
+    {
+        $isSetByDeveloper = isset($options['required']);
+        $options += [
+            'required' => (bool) $this->formRegistry
+                ->getTypeGuesser()
+                ?->guessRequired($class, $mapping->fieldName)
+                ?->getValue(),
+        ];
+
+        if ($mapping->type === Types::BOOLEAN) {
+            return $mapping->nullable ? $options : $this->addConstraint($options, new NotNull());
+        }
+        if ($options['required'] && ($isSetByDeveloper || !$mapping->nullable)) {
+            return $this->addConstraint($options, new NotBlank());
+        }
+
+        return $options;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private function addConstraint(array $options, Length|NotBlank|NotNull $constraint): array
+    {
+        $constraints = $options['constraints'] ?? [];
+        $options['constraints'] = [...(is_array($constraints) ? $constraints : [$constraints]), $constraint];
+
+        return $options;
+    }
+}

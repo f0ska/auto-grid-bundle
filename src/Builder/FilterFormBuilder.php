@@ -12,51 +12,25 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
-use Doctrine\DBAL\Types\Types;
 use F0ska\AutoGridBundle\Condition\InCondition;
-use F0ska\AutoGridBundle\Condition\RangeCondition;
+use F0ska\AutoGridBundle\Definition\FilterDefinition;
 use F0ska\AutoGridBundle\Model\FieldParameter;
 use F0ska\AutoGridBundle\Model\Parameters;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
-use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
-use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\Extension\Core\Type\TimeType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Form\FormRegistryInterface;
-use Symfony\Component\Form\ResolvedFormTypeInterface;
 
 class FilterFormBuilder
 {
-    private const FILTER_TYPES_ALLOWED = [
-        DateType::class,
-        DateTimeType::class,
-        TimeType::class,
-        NumberType::class,
-        ChoiceType::class,
-        EnumType::class,
-        EntityType::class,
-    ];
-
-    private FormFactoryInterface $formFactory;
-    private FormRegistryInterface $formRegistry;
-    private ChoiceBuilder $choiceBuilder;
-
     public function __construct(
-        FormFactoryInterface $formFactory,
-        FormRegistryInterface $formRegistry,
-        ChoiceBuilder $choiceBuilder
+        private readonly FormFactoryInterface $formFactory,
+        private readonly ChoiceBuilder $choiceBuilder
     ) {
-        $this->formFactory = $formFactory;
-        $this->formRegistry = $formRegistry;
-        $this->choiceBuilder = $choiceBuilder;
     }
 
     public function buildSingleFieldFilterForm(string $fieldName, Parameters $parameters): FormInterface
@@ -65,7 +39,7 @@ class FilterFormBuilder
         $builder = $this->getFilterFormBuilder($formName, 'filter', $parameters);
         foreach ($parameters->fields as $field) {
             if ($field->name === $fieldName && $field->canFilter) {
-                $this->buildSearchField($builder, $field, true);
+                $this->addFilterField($builder, $field, true);
                 continue;
             }
             if ($builder->has($field->name)) {
@@ -81,7 +55,7 @@ class FilterFormBuilder
         $builder = $this->getFilterFormBuilder($formName, 'advanced_filter', $parameters);
         foreach ($parameters->fields as $field) {
             if ($field->canFilter) {
-                $this->buildSearchField($builder, $field, false);
+                $this->addFilterField($builder, $field, false);
                 continue;
             }
             if ($builder->has($field->name)) {
@@ -107,146 +81,54 @@ class FilterFormBuilder
         return $builder;
     }
 
-    private function buildSearchField(FormBuilderInterface $builder, FieldParameter $field, bool $required): void
+    private function addFilterField(FormBuilderInterface $builder, FieldParameter $field, bool $required): void
     {
-        $form = $this->prepareFilterFieldForm($field, $required);
-        if ($field->filterCondition === RangeCondition::class) {
-            $form = $this->prepareRangeFieldForm($form);
-        }
-        $this->addField($builder, $field, $form);
-    }
-
-    private function prepareRangeFieldForm(array $form): array
-    {
-        $entryType = $form['type'];
-        $entryOptions = $form['options'];
-        $form['type'] = CollectionType::class;
-        $form['options'] = [
-            'required' => false,
-            'entry_type' => $entryType,
-            'data' => ['from' => null, 'to' => null],
-            'entry_options' => ['label' => null, 'label_format' => 'f0ska.autogrid.range.%name%'] + $entryOptions,
-        ];
-        return $form;
-    }
-
-    private function prepareFilterFieldForm(FieldParameter $field, bool $required): array
-    {
-        $formConfig = $this->initializeFormConfig($field, $required);
-
-        // 1. Prioritize explicit filter form type/options from #[Filterable]
-        if ($this->applyExplicitFilterableAttributes($field, $formConfig)) {
-            return $formConfig;
-        }
-
-        // 2. If no explicit filter type, inherit and apply filter-specific rules
-        if ($field->canFilter) {
-            $this->applyBooleanFilterLogic($field, $formConfig);
-            $this->applyChoicesFilterLogic($field, $formConfig);
-            $this->handleTypeAllowanceAndFallback($field, $formConfig);
-        } else {
-            $formConfig['type'] = TextType::class;
-        }
-
-        return $formConfig;
-    }
-
-    private function initializeFormConfig(FieldParameter $field, bool $required): array
-    {
-        return [
-            'type' => $field->attributes['form']['type'] ?? TextType::class,
-            'options' => ['required' => $required] + ($field->attributes['form']['options'] ?? []),
-        ];
-    }
-
-    private function applyExplicitFilterableAttributes(FieldParameter $field, array &$formConfig): bool
-    {
-        if (!empty($field->attributes['filterable']['form_type'])) {
-            $formConfig['type'] = $field->attributes['filterable']['form_type'];
-            $formConfig['options'] = array_merge(
-                $formConfig['options'],
-                $field->attributes['filterable']['form_options'] ?? []
-            );
-            return true;
-        }
-        return false;
-    }
-
-    private function applyBooleanFilterLogic(FieldParameter $field, array &$formConfig): void
-    {
-        if ($field->fieldMapping?->type === Types::BOOLEAN && $formConfig['type'] !== ChoiceType::class) {
-            $formConfig['type'] = ChoiceType::class;
-            $formConfig['options'] = array_merge($formConfig['options'], [
-                'expanded' => $formConfig['options']['required'],
-                'choices' => ['f0ska.autogrid.choice.yes' => '1', 'f0ska.autogrid.choice.no' => '0'],
-            ]);
-        }
-    }
-
-    private function applyChoicesFilterLogic(FieldParameter $field, array &$formConfig): void
-    {
-        $choices = $field->view['choices'] ?? null;
-        if ($choices && !in_array($formConfig['type'], [ChoiceType::class, EnumType::class, EntityType::class])) {
-            $formConfig['type'] = ChoiceType::class;
-            $formConfig['options']['choices'] = $this->choiceBuilder->buildChoicesFromChoices($choices);
-            if ($this->resolveMultiple($field)) {
-                $formConfig['options']['multiple'] = true;
-            }
-        }
-    }
-
-    private function handleTypeAllowanceAndFallback(FieldParameter $field, array &$formConfig): void
-    {
-        if (!$this->isFormTypeAllowedInFilter($this->formRegistry->getType($formConfig['type']))) {
-            $formConfig['type'] = TextType::class;
-        } elseif ($this->resolveMultiple($field)) {
-            $formConfig['options']['multiple'] = true;
-        }
-    }
-
-    private function resolveMultiple(FieldParameter $field): bool
-    {
-        $filterableOptions = $field->attributes['filterable']['form_options'] ?? [];
-        if (array_key_exists('multiple', $filterableOptions)) {
-            return (bool) $filterableOptions['multiple'];
-        }
-        return $field->filterCondition === InCondition::class
-            || !empty($field->attributes['form']['options']['multiple']);
-    }
-
-    private function isFormTypeAllowedInFilter(ResolvedFormTypeInterface $typeInstance): bool
-    {
-        $type = $typeInstance;
-        while ($type !== null) {
-            foreach (self::FILTER_TYPES_ALLOWED as $allowed) {
-                if ($type->getInnerType() instanceof $allowed) {
-                    return true;
-                }
-            }
-            $type = $type->getParent();
-        }
-        return false;
-    }
-
-    private function addField(FormBuilderInterface $builder, FieldParameter $field, array $form = []): void
-    {
-        if ($builder->has($field->name)) {
+        $filter = $field->definition->filter;
+        if ($filter === null || $builder->has($field->name)) {
             return;
         }
-        $options = $form['options'] ?? $field->attributes['form']['options'] ?? [];
-        $type = $form['type'] ?? $field->attributes['form']['type'] ?? null;
-        if (!isset($options['label']) && isset($field->attributes['label'])) {
-            $options['label'] = $field->attributes['label'];
+
+        $filter = $this->useDisplayedChoices($field, $filter);
+        $options = $filter->formOptions + ['label' => $field->definition->label];
+        if ($filter->expandWhenRequired) {
+            $options['expanded'] = $required;
         }
-        $builder->add($field->name, $type, $options);
-        if (!empty($field->attributes['form']['transformer'])) {
-            $builder->get($field->name)->addModelTransformer($field->attributes['form']['transformer']);
+        if (isset($options['entry_type'])) {
+            $options['entry_options'] = ($options['entry_options'] ?? []) + ['required' => $required];
+            $options += ['required' => false];
         }
+
+        $builder->add($field->name, $filter->formType, $options + ['required' => $required]);
+    }
+
+    /**
+     * Offers the choices of a form type that the grid uses for the displayed action.
+     */
+    private function useDisplayedChoices(FieldParameter $field, FilterDefinition $filter): FilterDefinition
+    {
+        $choices = $field->view['choices'] ?? null;
+        if (
+            !$choices
+            || !$filter->isFormTypeGuessed
+            || in_array(
+                $filter->formType,
+                [ChoiceType::class, EnumType::class, EntityType::class, CollectionType::class],
+                true
+            )
+        ) {
+            return $filter;
+        }
+
+        $options = ['choices' => $this->choiceBuilder->buildChoicesFromChoices($choices)] + $filter->formOptions;
+        if ($filter->condition === InCondition::class) {
+            $options += ['multiple' => true];
+        }
+
+        return $filter->with(formType: ChoiceType::class, formOptions: $options);
     }
 
     private function getFormType(string $action, Parameters $parameters): string
     {
-        $attr = $parameters->attributes;
-        return $attr['form_type'][$action] ?? FormType::class;
+        return $parameters->definition->formTypes[$action] ?? FormType::class;
     }
 }

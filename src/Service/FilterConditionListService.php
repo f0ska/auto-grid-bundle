@@ -13,24 +13,21 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Service;
 
 use F0ska\AutoGridBundle\Condition\FilterConditionInterface;
+use Psr\Container\ContainerInterface;
 
 class FilterConditionListService
 {
-    /**
-     * @var FilterConditionInterface[]
-     */
-    private array $conditions = [];
-
-    public function __construct(iterable $conditions)
+    public function __construct(private readonly ContainerInterface $conditions)
     {
-        foreach ($conditions as $condition) {
-            $this->conditions[get_class($condition)] = $condition;
-        }
     }
 
-    public function get(string $class): FilterConditionInterface
+    public function has(string $id): bool
     {
-        return $this->conditions[$class]
-            ?? throw new \RuntimeException(sprintf('Filter condition "%s" is not registered. Tag it with "autogrid.filter_condition".', $class));
+        return $this->conditions->has($id);
+    }
+
+    public function get(string $id): FilterConditionInterface
+    {
+        return $this->conditions->get($id);
     }
 }
