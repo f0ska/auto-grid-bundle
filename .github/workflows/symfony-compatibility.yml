@@ -16,16 +16,14 @@ jobs:
     name: Symfony ${{ matrix.symfony }} / PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     env:
-      LOCAL_PACKAGE_VERSION: 2.999.0
+      LOCAL_PACKAGE_VERSION: 3.999.0
 
     strategy:
       fail-fast: false
       matrix:
         include:
-          - symfony: '6.4'
-            php: '8.1'
           - symfony: '7.4'
-            php: '8.2'
+            php: '8.4'
           - symfony: '8.1'
             php: '8.4'
 
@@ -35,11 +33,29 @@ jobs:
         with:
           path: auto-grid-bundle
 
+      # A pull request is tested against the AutoGridTestBundle branch of the same name, if it exists.
+      - name: Select AutoGridTestBundle branch
+        id: test-bundle
+        env:
+          PULL_REQUEST_BRANCH: ${{ github.head_ref }}
+        run: |
+          branch=master
+          if [ -n "$PULL_REQUEST_BRANCH" ]; then
+            status=0
+            git ls-remote --exit-code https://github.com/f0ska/auto-grid-test-bundle.git "refs/heads/$PULL_REQUEST_BRANCH" || status=$?
+            case "$status" in
+              0) branch="$PULL_REQUEST_BRANCH" ;;
+              2) ;; # No such branch.
+              *) exit "$status" ;;
+            esac
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
       - name: Checkout AutoGridTestBundle
         uses: actions/checkout@v5
         with:
           repository: f0ska/auto-grid-test-bundle
-          ref: master
+          ref: ${{ steps.test-bundle.outputs.branch }}
           path: auto-grid-test-bundle
 
       - name: Setup PHP
@@ -168,22 +184,8 @@ jobs:
           php bin/console doctrine:schema:update --force --env=test
           php bin/console doctrine:fixtures:load --no-interaction --env=test
 
-      - name: Run PHPStan on Symfony 6.4
+      - name: Run PHPStan
         working-directory: app
-        if: matrix.symfony == '6.4'
-        run: |
-          cat <<'EOF' > phpstan-ci.neon
-          parameters:
-              ignoreErrors:
-                  -
-                      path: vendor/f0ska/auto-grid-bundle/src/DependencyInjection/Configuration.php
-                      message: '#Call to an undefined method Symfony\\Component\\Config\\Definition\\Builder\\.*#'
-          EOF
-          vendor/bin/phpstan analyse -c phpstan-ci.neon -l 5 vendor/f0ska/auto-grid-bundle/src
-
-      - name: Run PHPStan on Symfony 7.4/8.1
-        working-directory: app
-        if: matrix.symfony != '6.4'
         run: vendor/bin/phpstan analyse -l 5 vendor/f0ska/auto-grid-bundle/src
 
       - name: Run functional tests

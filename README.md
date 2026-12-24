@@ -12,7 +12,7 @@ AutoGrid automatically generates CRUD interfaces for Doctrine entities.
 *   **Metadata-driven**: Automatically detects field types from Doctrine metadata.
 *   **Built-in Filtering/Sorting**: Integrated search based on database schema.
 *   **PHP 8 Attributes**: Configure UI behavior directly in Entity classes.
-*   **Multi-theme Support**: Includes Bootstrap 5, Bootstrap 4, Bulma, Flowbite, and Foundation.
+*   **Configurable Theme**: Includes a Bootstrap 5 theme; every template can be replaced.
 
 ---
 
@@ -42,8 +42,8 @@ AutoGrid automatically generates CRUD interfaces for Doctrine entities.
 ---
 
 ## Requirements
-*   **PHP 8.1+**
-*   **Symfony 6.4+**
+*   **PHP 8.4+**
+*   **Symfony 7.4 LTS or 8.x**
 *   **Frameworks**: Default templates use Bootstrap 5. You can build your own template and use it with AutoGrid. See [templates](./docs/templates.md) for custom framework configuration.
 
 The package also includes a portable agent skill. See [agent skill setup](./docs/installation.md#agent-skill) for manual use and optional Composer plugin or Symfony AI Mate discovery.
