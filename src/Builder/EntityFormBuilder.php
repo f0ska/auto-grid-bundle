@@ -12,9 +12,11 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
+use F0ska\AutoGridBundle\Access\GridAccess;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
-use F0ska\AutoGridBundle\Model\FieldParameter;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -26,63 +28,63 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Positive;
 use Symfony\Component\Validator\Constraints\Type;
 
-class EntityFormBuilder
+/**
+ * @internal
+ */
+final class EntityFormBuilder
 {
-    private FormFactoryInterface $formFactory;
-    private ChoiceBuilder $choiceBuilder;
-
     public function __construct(
-        FormFactoryInterface $formFactory,
-        ChoiceBuilder $choiceBuilder
+        private readonly FormFactoryInterface $formFactory,
+        private readonly ChoiceBuilder $choiceBuilder,
+        private readonly GridAccess $access,
+        private readonly GridUrlGenerator $urlGenerator
     ) {
-        $this->formFactory = $formFactory;
-        $this->choiceBuilder = $choiceBuilder;
     }
 
-    public function buildForm(object $entity, Parameters $parameters): FormInterface
+    public function buildForm(object $entity, GridContext $grid): FormInterface
     {
-        $formName = 'form-' . $parameters->agId;
-        $action = $parameters->action;
+        $formName = 'form-' . $grid->id;
+        $action = $grid->action;
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
-            $this->getFormType($action, $parameters),
+            $this->getFormType($action, $grid),
             $entity,
             ['attr' => ['id' => $formName, 'data-turbo' => 'false']]
         );
         $builder->setMethod('POST');
-        $builder->setAction($parameters->actionUrl($action));
+        $builder->setAction($this->urlGenerator->generate($grid, $action));
 
-        $this->addFields($builder, $action, $parameters, true);
+        $this->addFields($builder, $action, $grid, true);
 
         return $builder->getForm();
     }
 
-    public function buildDisplayForm(Parameters $parameters): FormInterface
+    public function buildDisplayForm(GridContext $grid): FormInterface
     {
-        $action = $parameters->action;
+        $action = $grid->action;
         $builder = $this->formFactory->createBuilder(
-            $this->getFormType($action, $parameters),
+            $this->getFormType($action, $grid),
         );
-        $this->addFields($builder, $action, $parameters, false);
+        $this->addFields($builder, $action, $grid, false);
         return $builder->getForm();
     }
 
-    public function buildMassActionForm(Parameters $parameters): FormInterface
+    public function buildMassActionForm(GridContext $grid): FormInterface
     {
-        $formName = 'mass-' . $parameters->agId;
+        $formName = 'mass-' . $grid->id;
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
-            $this->getFormType('mass', $parameters),
+            $this->getFormType('mass', $grid),
             null,
             ['attr' => ['id' => $formName . uniqid('-'), 'data-turbo' => 'false']]
         );
         $builder->setMethod('POST');
-        $builder->setAction($parameters->actionUrl('mass'));
+        $builder->setAction($this->urlGenerator->generate($grid, 'mass'));
 
         $builder->add(
             'code',
             ChoiceType::class,
-            ['choices' => $this->choiceBuilder->buildMassChoices($parameters), 'constraints' => [new NotBlank()]]
+            ['choices' => $this->choiceBuilder->buildMassChoices($grid), 'constraints' => [new NotBlank()]]
         );
 
         $builder->add(
@@ -97,38 +99,38 @@ class EntityFormBuilder
         return $builder->getForm();
     }
 
-    public function buildExportActionForm(Parameters $parameters): FormInterface
+    public function buildExportActionForm(GridContext $grid): FormInterface
     {
-        $formName = 'export-' . $parameters->agId;
+        $formName = 'export-' . $grid->id;
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
-            $this->getFormType('export', $parameters),
+            $this->getFormType('export', $grid),
             null,
             ['attr' => ['id' => $formName . uniqid('-'), 'data-turbo' => 'false']]
         );
         $builder->setMethod('POST');
-        $builder->setAction($parameters->actionUrl('export'));
+        $builder->setAction($this->urlGenerator->generate($grid, 'export'));
 
         $builder->add(
             'code',
             ChoiceType::class,
-            ['choices' => $this->choiceBuilder->buildExportChoices($parameters), 'constraints' => [new NotBlank()]]
+            ['choices' => $this->choiceBuilder->buildExportChoices($grid), 'constraints' => [new NotBlank()]]
         );
 
         return $builder->getForm();
     }
 
-    public function buildDeleteActionForm(Parameters $parameters): FormInterface
+    public function buildDeleteActionForm(GridContext $grid): FormInterface
     {
-        $formName = 'delete-' . $parameters->agId;
+        $formName = 'delete-' . $grid->id;
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
-            $this->getFormType('delete', $parameters),
+            $this->getFormType('delete', $grid),
             null,
             ['attr' => ['id' => $formName . uniqid('-'), 'data-turbo' => 'false']]
         );
         $builder->setMethod('POST');
-        $builder->setAction($parameters->actionUrl('delete'));
+        $builder->setAction($this->urlGenerator->generate($grid, 'delete'));
 
         $builder->add(
             'id',
@@ -142,51 +144,42 @@ class EntityFormBuilder
     private function addFields(
         FormBuilderInterface $builder,
         string $action,
-        Parameters $parameters,
+        GridContext $grid,
         bool $isTrueForm
     ): void {
-        foreach ($parameters->fields as $field) {
+        foreach ($grid->fields as $field) {
             if ($isTrueForm) {
-                if (!$parameters->isFieldGranted($field, $action)) {
-                    if ($builder->has($field->name)) {
-                        $builder->remove($field->name);
-                    }
+                if (!$this->access->isFieldGranted($grid, $field, $action) || $this->access->isFixed($grid, $field)) {
+                    // A form type of the application may have added the field.
+                    $builder->remove($field->name);
                     continue;
                 }
-                $definition = $field->definition;
                 if (
-                    !empty($definition->associationMapping->mappedBy)
-                    || $definition->kind === FieldKind::AssociatedSubfield
+                    !empty($field->associationMapping->mappedBy)
+                    || $field->kind === FieldKind::AssociatedSubfield
                 ) {
                     continue;
                 }
-                if ($definition->kind === FieldKind::Scalar && $definition->fieldMapping?->id) {
-                    if ($builder->has($field->name)) {
-                        $builder->remove($field->name);
-                    }
+                if ($field->kind === FieldKind::Scalar && $field->fieldMapping?->id) {
+                    $builder->remove($field->name);
                     continue;
                 }
             }
-
-            $this->addField($builder, $field);
+            if (!$builder->has($field->name) && $this->access->isEditable($grid, $field)) {
+                $this->addField($builder, $field);
+            }
         }
     }
 
-    private function addField(FormBuilderInterface $builder, FieldParameter $field): void
+    private function addField(FormBuilderInterface $builder, FieldDefinition $field): void
     {
-        if ($builder->has($field->name)) {
-            return;
-        }
-        if (!$field->canEdit) {
-            return;
-        }
-        $options = $field->definition->formOptions;
-        $options['label'] ??= $field->definition->label;
-        $builder->add($field->name, $field->definition->formType, $options);
+        $options = $field->formOptions;
+        $options['label'] ??= $field->label;
+        $builder->add($field->name, $field->formType, $options);
     }
 
-    private function getFormType(string $action, Parameters $parameters): string
+    private function getFormType(string $action, GridContext $grid): string
     {
-        return $parameters->definition->formTypes[$action] ?? FormType::class;
+        return $grid->definition->formTypes[$action] ?? FormType::class;
     }
 }

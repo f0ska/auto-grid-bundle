@@ -14,34 +14,28 @@ namespace F0ska\AutoGridBundle\Builder;
 
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use LogicException;
-use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
-class EntityBuilder
+/**
+ * Loads a record of a grid.
+ *
+ * @internal
+ */
+final class EntityBuilder
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly GridQueryBuilder $queryBuilder,
-        private readonly PropertyAccessorInterface $propertyAccessor
+        private readonly GridQueryBuilder $queryBuilder
     ) {
     }
 
-    public function getNewEntity(Parameters $parameters): object
+    public function loadEntity(GridContext $grid): object
     {
-        $class = $parameters->definition->entityClass;
-        $entity = new $class();
-        $this->applyContextDefaults($entity, $parameters);
-
-        return $entity;
-    }
-
-    public function loadEntity(Parameters $parameters): object
-    {
-        if (empty($parameters->request['id'])) {
+        if (!$grid->state->has('id')) {
             throw new GridEntityNotFoundException();
         }
-        $entity = $this->findEntity($parameters);
+        $entity = $this->findEntity($grid);
         if (empty($entity)) {
             throw new GridEntityNotFoundException();
         }
@@ -54,34 +48,23 @@ class EntityBuilder
         return $entity;
     }
 
-    private function applyContextDefaults(object $entity, Parameters $parameters): void
+    private function findEntity(GridContext $grid): ?object
     {
-        if (empty($parameters->query['context'])) {
-            return;
-        }
-
-        foreach ($parameters->query['context'] as $field => $value) {
-            $this->propertyAccessor->setValue($entity, $field, $value);
-        }
-    }
-
-    private function findEntity(Parameters $parameters): ?object
-    {
-        $entityId = $parameters->request['id'] ?? null;
-        $class = $parameters->definition->entityClass;
+        $entityId = $grid->state->get('id');
+        $class = $grid->definition->entityClass;
         $repository = $this->entityManager->getRepository($class);
         $entity = $repository->find($entityId);
-        if ($this->shouldLoadEntityWithQueryScope($parameters)) {
-            $query = $this->queryBuilder->buildEntityQuery($parameters, $entity);
-            return $this->queryBuilder->getOneOrNullHydratedResult($query, $parameters);
+        if ($this->shouldLoadEntityWithQueryScope($grid)) {
+            $query = $this->queryBuilder->buildEntityQuery($grid, $entity);
+            return $this->queryBuilder->getOneOrNullHydratedResult($query, $grid);
         }
         return $entity;
     }
 
-    private function shouldLoadEntityWithQueryScope(Parameters $parameters): bool
+    private function shouldLoadEntityWithQueryScope(GridContext $grid): bool
     {
-        return !empty($parameters->query['expression'])
-            || $parameters->getDqlFields() !== []
-            || !empty($parameters->query['context']);
+        return $grid->scope->expression !== null
+            || $this->queryBuilder->getDqlFields($grid) !== []
+            || $grid->scope->context !== [];
     }
 }

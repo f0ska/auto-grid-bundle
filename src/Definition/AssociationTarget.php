@@ -22,12 +22,16 @@ final readonly class AssociationTarget
      * @param EntityIdentifier|null $identifier Null if the entity has a composite key.
      * @param mixed $label Value of the "choice_label" form option: property, callable or null for the string conversion.
      * @param list<string>|null $fields Names of fields that a query can compare; null if they are not known.
+     * @param array<string, list<PermissionRule>> $permissions Rules by field name, of fields that have rules.
+     * @param bool $allowedByDefault Access to a field when no permission rule applies.
      */
     public function __construct(
         public string $entityClass,
         public ?EntityIdentifier $identifier,
         public mixed $label = null,
-        public ?array $fields = null
+        public ?array $fields = null,
+        public array $permissions = [],
+        public bool $allowedByDefault = true
     ) {
     }
 }

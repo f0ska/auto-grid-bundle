@@ -43,6 +43,7 @@ use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Definition\PermissionRule;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 use F0ska\AutoGridBundle\Service\ConfigurationService;
+use ReflectionAttribute;
 use ReflectionClass;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 
@@ -233,7 +234,9 @@ final class FieldDefinitionBuilder
                 array_key_exists('choice_label', $formOptions)
                     ? $formOptions['choice_label']
                     : $this->guessLabel($target),
-                $this->getComparableNames($target)
+                $this->getComparableNames($target),
+                $this->readTargetPermissions($target),
+                $this->isAllowedByDefault($target->getReflectionClass())
             ),
             'filter'             => $isFilterable
                 ? $this->filterGuesser->guess($filterable, null, $formType, $formOptions, $explicitType === null)
@@ -436,7 +439,20 @@ final class FieldDefinitionBuilder
 
     private function isAllowedByDefault(ReflectionClass $class): bool
     {
-        return $this->attributeReader->readClass($class)->get(DisallowFieldsByDefault::class) === null;
+        return $class->getAttributes(DisallowFieldsByDefault::class, ReflectionAttribute::IS_INSTANCEOF) === [];
+    }
+
+    /**
+     * Reads the rules of all fields of an associated entity, because a search may name a field without a grid field.
+     *
+     * @return array<string, list<PermissionRule>>
+     */
+    private function readTargetPermissions(ClassMetadata $target): array
+    {
+        return array_filter(array_map(
+            $this->buildPermissions(...),
+            $this->attributeReader->readProperties($target->getReflectionClass(), Permission::class)
+        ));
     }
 
     private function getPosition(AttributeList $attributes): int

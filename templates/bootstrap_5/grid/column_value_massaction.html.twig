@@ -1,14 +1,14 @@
 {% if view.massActionFormView %}
     {% block autogrid_grid_column_value_massaction %}
-        <td class="{{ definition.htmlClasses.massActionColumnValue|default('align-middle text-center') }}">
+        <td class="{{ grid.definition.htmlClasses.massActionColumnValue|default('align-middle text-center') }}">
             {% block autogrid_grid_column_value_massaction_checkbox %}
                 <label class="w-100">
                     <input type="checkbox"
                            autocomplete="off"
                            name="{{ field_name(view.massActionFormView.ids) }}[]"
-                           class="mass-ids-{{ agId }}"
+                           class="mass-ids-{{ grid.id }}"
                            form="{{ view.massActionFormView.vars.attr.id }}"
-                           value="{{ entity.id }}"
+                           value="{{ ag_id(grid, entity) }}"
                     >
                 </label>
             {% endblock %}

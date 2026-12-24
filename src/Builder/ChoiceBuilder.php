@@ -12,34 +12,34 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
+use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Definition\SelectableAction;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\Form\ChoiceList\View\ChoiceView;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
-class ChoiceBuilder
+/**
+ * @internal
+ */
+final class ChoiceBuilder
 {
-    private AuthorizationCheckerInterface $authorizationChecker;
-
-    public function __construct(AuthorizationCheckerInterface $authorizationChecker)
+    public function __construct(private readonly GridAccess $access)
     {
-        $this->authorizationChecker = $authorizationChecker;
     }
 
     /**
      * @return array<string, string>
      */
-    public function buildMassChoices(Parameters $parameters): array
+    public function buildMassChoices(GridContext $grid): array
     {
-        return $this->buildActionChoices($parameters->definition->massActions);
+        return $this->buildActionChoices($grid->definition->massActions);
     }
 
     /**
      * @return array<string, string>
      */
-    public function buildExportChoices(Parameters $parameters): array
+    public function buildExportChoices(GridContext $grid): array
     {
-        return $this->buildActionChoices($parameters->definition->exportActions);
+        return $this->buildActionChoices($grid->definition->exportActions);
     }
 
     /**
@@ -51,7 +51,7 @@ class ChoiceBuilder
     {
         $choices = [];
         foreach ($actions as $action) {
-            if ($action->role === null || $this->authorizationChecker->isGranted($action->role)) {
+            if ($this->access->isSelectable($action)) {
                 $choices[$action->name] = $action->code;
             }
         }

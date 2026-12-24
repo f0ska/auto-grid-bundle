@@ -13,50 +13,51 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Event\DeleteEvent;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\RowActionPermissionService;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class DeleteAction extends AbstractEntityAction
+final class DeleteAction extends AbstractEntityAction
 {
     public function __construct(
         EntityBuilder $entityBuilder,
-        RowActionPermissionService $rowActionPermissionService,
+        GridAccess $access,
         private readonly EntityManagerInterface $entityManager,
-        private readonly EventDispatcherInterface $dispatcher,
+        private readonly GridEventDispatcher $events,
         private readonly FormFacade $formFacade,
-        private readonly RequestStack $requestStack
+        private readonly RequestStack $requestStack,
+        private readonly GridUrlGenerator $urlGenerator
     ) {
-        parent::__construct($entityBuilder, $rowActionPermissionService);
+        parent::__construct($entityBuilder, $access);
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionResult
     {
-        $form = $this->formFacade->buildDeleteActionForm($parameters);
+        $form = $this->formFacade->buildDeleteActionForm($grid);
         $form->handleRequest($this->requestStack->getCurrentRequest());
-
         if (!$form->isSubmitted() || !$form->isValid()) {
             throw new InvalidGridParameterException('Bad Request');
         }
 
-        $parameters->request['id'] = (int) $form->get('id')->getData();
-        $entity = $this->loadEntityForAction($parameters);
+        $grid = $grid->with(state: $grid->state->with(['id' => (int) $form->get('id')->getData()]));
+        $entity = $this->loadEntity($grid);
+        $grid = $this->events->dispatch(new DeleteEvent($entity, $grid), DeleteEvent::EVENT_NAME);
 
-        $event = new DeleteEvent($entity, $parameters);
-        $this->dispatcher->dispatch($event, $event::EVENT_NAME);
-        $this->dispatcher->dispatch($event, $event::EVENT_NAME . '.' . $autoGrid->getId());
         $this->entityManager->remove($entity);
         $this->entityManager->flush();
-        $autoGrid->setResponse(new RedirectResponse($parameters->actionUrl('grid')));
+
+        return ActionResult::response($grid, new RedirectResponse($this->urlGenerator->generate($grid, 'grid')));
     }
 
+    /**
+     * The submitted form names the record.
+     */
     public function isIdRequired(): bool
     {
         return false;

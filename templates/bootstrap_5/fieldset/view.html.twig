@@ -12,10 +12,10 @@
                         {% block autogrid_fieldset_view_body %}
                             <div>
                                 {% for fieldName in fieldset.fields %}
-                                    {% set field = attribute(fields, fieldName) %}
+                                    {% set field = attribute(grid.fields, fieldName) %}
                                     <div class="{{ not loop.first ? 'border-top' }} py-3">
                                         <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
-                                            {{ field.definition.label|trans }}
+                                            {{ field.label|trans }}
                                         </div>
                                         <div class="text-body-emphasis lh-base">
                                             {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}
@@ -32,10 +32,10 @@
             {% block autogrid_fieldset_view_no_fieldset %}
                 <div class="col">
                     {% for fieldName in view.fieldset.not_defined %}
-                        {% set field = attribute(fields, fieldName) %}
+                        {% set field = attribute(grid.fields, fieldName) %}
                         <div class="{{ not loop.first ? 'border-top' }} py-3">
                             <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
-                                {{ field.definition.label|trans }}
+                                {{ field.label|trans }}
                             </div>
                             <div class="text-body-emphasis lh-base">
                                 {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}

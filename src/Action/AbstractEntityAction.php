@@ -12,16 +12,20 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\RowActionPermissionService;
+use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
+/**
+ * Action on one record that the request names.
+ */
 abstract class AbstractEntityAction extends AbstractAction
 {
     public function __construct(
-        protected readonly EntityBuilder $entityBuilder,
-        private readonly RowActionPermissionService $rowActionPermissionService
+        private readonly EntityBuilder $entityBuilder,
+        private readonly GridAccess $access
     ) {
     }
 
@@ -30,18 +34,19 @@ abstract class AbstractEntityAction extends AbstractAction
         return true;
     }
 
-    protected function loadEntityForAction(Parameters $parameters): object
+    /**
+     * Loads the record that the state names, inside the scope of the grid and under the row rules of the action.
+     *
+     * @throws GridEntityNotFoundException
+     * @throws GridAccessDeniedException
+     */
+    protected function loadEntity(GridContext $grid): object
     {
-        $entity = $this->entityBuilder->loadEntity($parameters);
-        $this->validateEntity($entity, $parameters);
-
-        return $entity;
-    }
-
-    protected function validateEntity(object $entity, Parameters $parameters): void
-    {
-        if (!$this->rowActionPermissionService->isGranted($this->getCode(), $entity, $parameters)) {
+        $entity = $this->entityBuilder->loadEntity($grid);
+        if (!$this->access->isGranted($grid, $grid->action, $entity)) {
             throw new GridAccessDeniedException();
         }
+
+        return $entity;
     }
 }

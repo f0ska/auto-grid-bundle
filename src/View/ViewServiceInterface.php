@@ -12,14 +12,15 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\View;
 
-use F0ska\AutoGridBundle\Model\FieldParameter;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
 interface ViewServiceInterface
 {
     /**
-     * Prepares data for the rendering template.
+     * Prepares the value of a field for its template.
      *
-     * @return array Variables to be merged into the Twig context.
+     * @return array<string, mixed> Variables to be merged into the Twig context.
      */
-    public function prepare(object $entity, FieldParameter $field): array;
+    public function prepare(object $entity, FieldDefinition $field, GridContext $grid): array;
 }

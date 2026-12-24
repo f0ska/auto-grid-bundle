@@ -12,7 +12,10 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\View\Helper;
 
-class BinarySizeHelper
+/**
+ * @internal
+ */
+final class BinarySizeHelper
 {
     public function getFormattedSize(mixed $binaryString): string
     {

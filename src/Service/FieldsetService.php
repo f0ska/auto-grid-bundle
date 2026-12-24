@@ -12,22 +12,34 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Service;
 
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Access\GridAccess;
+use F0ska\AutoGridBundle\Definition\FieldsetDefinition;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-class FieldsetService
+/**
+ * @internal
+ */
+final class FieldsetService
 {
-    public function build(Parameters $parameters): array
+    public function __construct(private readonly GridAccess $access)
+    {
+    }
+
+    /**
+     * @return array{defined: array<string, FieldsetDefinition>, not_defined: list<string>}
+     */
+    public function build(GridContext $grid): array
     {
         $allowedFields = [];
-        foreach ($parameters->fields as $field) {
-            if (!empty($field->permissions[$parameters->action])) {
+        foreach ($grid->fields as $field) {
+            if ($this->access->isFieldGranted($grid, $field, $grid->action)) {
                 $allowedFields[] = $field->name;
             }
         }
 
         $fieldsets = [];
         $fieldsWithoutFieldset = $allowedFields;
-        foreach ($parameters->definition->fieldsets as $code => $fieldset) {
+        foreach ($grid->definition->fieldsets as $code => $fieldset) {
             $fields = array_values(array_intersect($fieldset->fields, $allowedFields));
             if ($fields !== []) {
                 $fieldsets[$code] = $fieldset->with(fields: $fields);

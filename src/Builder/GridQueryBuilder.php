@@ -12,169 +12,184 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
+use Doctrine\ORM\Query\Parameter;
 use Doctrine\ORM\QueryBuilder;
-use F0ska\AutoGridBundle\Condition\FilterExpressionConditionInterface;
+use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
-use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Search\SearchServiceRegistry;
-use F0ska\AutoGridBundle\Service\FilterConditionListService;
+use F0ska\AutoGridBundle\Definition\FieldKind;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\Filter\FilterConditionInterface;
+use F0ska\AutoGridBundle\Query\Search\SearchInterface;
 use F0ska\AutoGridBundle\Service\QueryFieldResolver;
 use F0ska\AutoGridBundle\View\Helper\FieldValueHelper;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 use function Symfony\Component\String\u;
 
-class GridQueryBuilder
+/**
+ * @internal
+ */
+final class GridQueryBuilder
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly FilterConditionListService $conditionList,
-        private readonly SearchServiceRegistry $searchServiceRegistry,
+        #[AutowireLocator('autogrid.filter_condition', indexAttribute: 'key')]
+        private readonly ContainerInterface $conditions,
+        #[AutowireLocator('autogrid.search_service', indexAttribute: 'key')]
+        private readonly ContainerInterface $searchServices,
+        private readonly GridAccess $access,
         private readonly QueryFieldResolver $fieldResolver,
         private readonly FieldValueHelper $fieldValueHelper
     ) {
     }
 
-    public function buildGridQuery(Parameters $parameters): Query
+    public function buildGridQuery(GridContext $grid, int $page, int $limit): Query
     {
-        $page = $parameters->view->pagination['page'];
-        $limit = $parameters->view->pagination['limit'];
 
-        $builder = $this->buildGenericParts($parameters);
-        $this->buildFilters($builder, $parameters);
-        $this->buildSearch($builder, $parameters);
+        $builder = $this->buildGenericParts($grid);
+        $this->buildFilters($builder, $grid);
+        $this->buildSearch($builder, $grid);
 
         $aliases = $builder->getRootAliases();
         $builder->select(reset($aliases));
-        $this->addVirtualDqlSelects($builder, $parameters);
+        $this->addVirtualDqlSelects($builder, $grid);
         $builder->setMaxResults($limit);
         $builder->setFirstResult(($page - 1) * $limit);
-        $this->buildOrder($builder, $parameters);
+        $this->buildOrder($builder, $grid);
 
         return $builder->getQuery();
     }
 
-    public function buildGridCountQuery(Parameters $parameters): Query
+    public function buildGridCountQuery(GridContext $grid): Query
     {
-        $builder = $this->buildGenericParts($parameters);
-        $this->buildFilters($builder, $parameters);
-        $this->buildSearch($builder, $parameters);
+        $builder = $this->buildGenericParts($grid);
+        $this->buildFilters($builder, $grid);
+        $this->buildSearch($builder, $grid);
         $aliases = $builder->getRootAliases();
         $builder->select(sprintf('COUNT(DISTINCT %s.id)', reset($aliases)));
         return $builder->getQuery();
     }
 
-    public function buildEntityQuery(Parameters $parameters, object $entity): Query
+    public function buildEntityQuery(GridContext $grid, object $entity): Query
     {
-        $builder = $this->buildGenericParts($parameters);
-        $this->buildFilters($builder, $parameters);
+        $builder = $this->buildGenericParts($grid);
+        $this->buildFilters($builder, $grid);
 
         $aliases = $builder->getRootAliases();
         $builder->select(reset($aliases));
-        $this->addVirtualDqlSelects($builder, $parameters);
+        $this->addVirtualDqlSelects($builder, $grid);
         $builder->andWhere(reset($aliases) . ' = :entity');
         $builder->setParameter('entity', $entity);
         return $builder->getQuery();
     }
 
-    public function buildGenericParts(Parameters $parameters): QueryBuilder
+    public function buildGenericParts(GridContext $grid): QueryBuilder
     {
-        $entityClass = $parameters->definition->entityClass;
+        $entityClass = $grid->definition->entityClass;
         $builder = $this->entityManager->createQueryBuilder();
         $alias = u($entityClass)->afterLast('\\')->camel()->toString();
         $builder->from($entityClass, $alias);
 
-        if ($parameters->query['expression']) {
-            $builder->andWhere($parameters->query['expression']);
-            if ($parameters->query['parameters']) {
-                $builder->setParameters(clone $parameters->query['parameters']);
-            }
+        if ($grid->scope->expression !== null) {
+            $builder->andWhere($grid->scope->expression);
+            // The builder changes the parameters that it holds.
+            $builder->setParameters(new ArrayCollection(array_map(
+                static fn(Parameter $parameter): Parameter => clone $parameter,
+                $grid->scope->parameters
+            )));
         }
 
-        $this->applyContext($builder, $parameters);
+        $this->applyContext($builder, $grid);
 
         return $builder;
     }
 
-    private function applyContext(QueryBuilder $builder, Parameters $parameters): void
+    private function applyContext(QueryBuilder $builder, GridContext $grid): void
     {
-        foreach ($parameters->query['context'] ?? [] as $field => $value) {
+        foreach ($grid->scope->context as $field => $value) {
             $parameter = 'context_' . str_replace(['.', ':'], '_', $field);
             $builder->andWhere(sprintf('%s = :%s', $this->prepareField($builder, $field), $parameter));
             $builder->setParameter($parameter, $value);
         }
     }
 
-    private function buildFilters(QueryBuilder $builder, Parameters $parameters): void
+    /**
+     * Applies the filters of the state, whose fields were checked when the request was read.
+     */
+    private function buildFilters(QueryBuilder $builder, GridContext $grid): void
     {
-        $filters = $parameters->request['filter'] ?? [];
-        foreach ($parameters->fields as $field) {
-            $filter = $field->definition->filter;
-            if (!isset($filters[$field->name]) || !$field->canFilter || $filter === null) {
+        $filters = $grid->state->get('filter', []);
+        foreach ($grid->fields as $name => $field) {
+            $value = $filters[$name] ?? null;
+            if ($value === null || $field->filter === null) {
                 continue;
             }
 
-            $column = $this->prepareField($builder, $field->name);
-            $condition = $this->conditionList->get($filter->condition);
-            if ($filter->additionalFields === []) {
-                $condition->apply($builder, $column, $field, $filters[$field->name]);
-                continue;
-            }
-
-            if (!$condition instanceof FilterExpressionConditionInterface) {
-                throw new InvalidGridParameterException(sprintf(
-                    'Invalid request parameter: filter condition "%s" does not support additional fields',
-                    $filter->condition
-                ));
-            }
-
-            $expressions = [$condition->buildExpression($builder, $column, $field, $filters[$field->name])];
-            foreach ($filter->additionalFields as $additionalField) {
+            /** @var FilterConditionInterface $condition */
+            $condition = $this->conditions->get($field->filter->condition);
+            $paths = [$name, ...array_filter(
+                $field->filter->additionalFields,
+                fn(string $additional): bool => $this->access->isComparable($grid, $grid->fields[$additional])
+            )];
+            $expressions = [];
+            foreach ($paths as $path) {
                 $expressions[] = $condition->buildExpression(
                     $builder,
-                    $this->prepareField($builder, $additionalField),
+                    $this->prepareField($builder, $path),
                     $field,
-                    $filters[$field->name]
+                    $value,
+                    $grid
                 );
             }
 
-            $expressions = array_filter($expressions, static fn(mixed $expression): bool => $expression !== null);
+            $expressions = array_values(array_filter(
+                $expressions,
+                static fn(mixed $expression): bool => $expression !== null
+            ));
             if ($expressions !== []) {
-                $builder->andWhere($builder->expr()->orX(...$expressions));
+                $builder->andWhere(
+                    count($expressions) === 1 ? $expressions[0] : $builder->expr()->orX(...$expressions)
+                );
             }
         }
     }
 
-    private function buildSearch(QueryBuilder $builder, Parameters $parameters): void
+    private function buildSearch(QueryBuilder $builder, GridContext $grid): void
     {
-        $term = $parameters->request['search']['term'] ?? null;
-        if (!is_string($term) || $term === '') {
+        $search = $grid->definition->search;
+        $value = $grid->state->get('search');
+        if ($search === null || $value === null) {
             return;
         }
 
-        $search = $parameters->definition->search;
-        if ($search === null) {
-            return;
-        }
-        $service = $this->searchServiceRegistry->get($search->service);
-        $fields = $parameters->request['search']['fields'] ?? $search->fields;
-        $service->apply($builder, $term, $fields, $parameters);
+        /** @var SearchInterface $service */
+        $service = $this->searchServices->get($search->service);
+        $service->apply(
+            $builder,
+            $value['term'],
+            $value['fields'] ?? $this->access->getSearchFields($grid),
+            $grid
+        );
     }
 
-    private function buildOrder(QueryBuilder $builder, Parameters $parameters): void
+    private function buildOrder(QueryBuilder $builder, GridContext $grid): void
     {
-        $order = $parameters->request['order'] ?? $parameters->definition->defaultOrder;
+        $order = $grid->state->get('order', $grid->definition->defaultOrder);
         foreach ($order as $key => $direction) {
-            $builder->addOrderBy($this->prepareOrderField($builder, $key, $parameters), $direction);
+            if ($direction !== null) {
+                $builder->addOrderBy($this->prepareOrderField($builder, $key, $grid), $direction);
+            }
         }
     }
 
-    private function prepareOrderField(QueryBuilder $builder, string $name, Parameters $parameters): string
+    private function prepareOrderField(QueryBuilder $builder, string $name, GridContext $grid): string
     {
-        return isset($parameters->getDqlFields()[$name])
-            ? $this->getDqlAlias($parameters, $name)
+        return isset($this->getDqlFields($grid)[$name])
+            ? $this->getDqlAlias($grid, $name)
             : $this->prepareField($builder, $name);
     }
 
@@ -183,20 +198,20 @@ class GridQueryBuilder
         return $this->fieldResolver->resolve($builder, $key);
     }
 
-    private function addVirtualDqlSelects(QueryBuilder $builder, Parameters $parameters): void
+    private function addVirtualDqlSelects(QueryBuilder $builder, GridContext $grid): void
     {
-        foreach ($parameters->getDqlFields() as $name => $field) {
+        foreach ($this->getDqlFields($grid) as $name => $field) {
             $builder->addSelect(sprintf(
                 '(%s) AS %s',
-                $this->buildVirtualDql($builder, $field->definition),
-                $this->getDqlAlias($parameters, $name)
+                $this->buildVirtualDql($builder, $field),
+                $this->getDqlAlias($grid, $name)
             ));
         }
     }
 
-    private function getDqlAlias(Parameters $parameters, string $name): string
+    private function getDqlAlias(GridContext $grid, string $name): string
     {
-        return 'vdql_' . md5($parameters->definition->entityClass . ':' . $name);
+        return 'vdql_' . md5($grid->definition->entityClass . ':' . $name);
     }
 
     private function buildVirtualDql(QueryBuilder $builder, FieldDefinition $field): string
@@ -212,13 +227,13 @@ class GridQueryBuilder
         return str_replace(['{this}', '{root}'], [$thisAlias, $rootAlias], (string) $field->dql);
     }
 
-    public function getHydratedResult(Query $query, Parameters $parameters): array
+    public function getHydratedResult(Query $query, GridContext $grid): array
     {
         $results = $query->getResult();
-        return $this->hydrateVirtualDql($parameters, $results);
+        return $this->hydrateVirtualDql($grid, $results);
     }
 
-    public function getOneOrNullHydratedResult(Query $query, Parameters $parameters): ?object
+    public function getOneOrNullHydratedResult(Query $query, GridContext $grid): ?object
     {
         $result = $query->getOneOrNullResult();
         if ($result === null) {
@@ -227,13 +242,24 @@ class GridQueryBuilder
         if (is_object($result)) {
             return $result;
         }
-        $hydrated = $this->hydrateVirtualDql($parameters, [$result]);
+        $hydrated = $this->hydrateVirtualDql($grid, [$result]);
         return $hydrated[0] ?? null;
     }
 
-    private function hydrateVirtualDql(Parameters $parameters, array $results): array
+    /**
+     * @return array<string, FieldDefinition> Fields that a DQL subquery provides, by name.
+     */
+    public function getDqlFields(GridContext $grid): array
     {
-        $dqlFields = $parameters->getDqlFields();
+        return array_filter(
+            $grid->fields,
+            static fn(FieldDefinition $field): bool => $field->kind === FieldKind::Virtual && $field->dql !== null
+        );
+    }
+
+    private function hydrateVirtualDql(GridContext $grid, array $results): array
+    {
+        $dqlFields = $this->getDqlFields($grid);
         if ($results === [] || $dqlFields === []) {
             return $results;
         }
@@ -243,22 +269,18 @@ class GridQueryBuilder
                 continue;
             }
 
-            $entity = $this->extractEntityFromMixedResult($row, $parameters->definition->entityClass);
+            $entity = $this->extractEntityFromMixedResult($row, $grid->definition->entityClass);
             if ($entity === null) {
                 continue;
             }
 
             foreach ($dqlFields as $name => $field) {
-                $alias = $this->getDqlAlias($parameters, $name);
+                $alias = $this->getDqlAlias($grid, $name);
                 if (!array_key_exists($alias, $row)) {
                     continue;
                 }
 
-                $this->fieldValueHelper->setValue(
-                    $entity,
-                    $field,
-                    $row[$alias]
-                );
+                $this->fieldValueHelper->setValue($entity, $field, $row[$alias]);
             }
 
             $row = $entity;

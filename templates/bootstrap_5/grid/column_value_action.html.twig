@@ -1,40 +1,38 @@
-{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
-{% if ag_run(agIsAnyGranted) or definition.hasCustomAction %}
-    {% set btnClass = definition.htmlClasses.tbodyBtn|default('btn-outline-secondary') %}
-    <td class="{{ definition.htmlClasses.actionColumnValue|default('text-end text-nowrap pt-0 pb-0 align-middle') }}">
-        <div class="d-inline-flex align-items-center gap-1 py-1" role="group">
-            {% block autogrid_grid_row_action_view %}
-                {% if ag_run(agIsGranted, 'view', entity) and definition.buttons.view.inGrid %}
-                    <a class="btn {{ btnClass }} btn-sm"
-                       href="{{ ag_run(agActionUrl, 'view', {'id': entity.id}) }}"
-                       title="{{ 'f0ska.autogrid.button.view'|trans }}"
-                       aria-label="{{ 'f0ska.autogrid.button.view'|trans }}"
-                    >{{ ag_icons.view() }}</a>
-                {% endif %}
-            {% endblock %}
-            {% block autogrid_grid_row_action_edit %}
-                {% if ag_run(agIsGranted, 'edit', entity) and definition.buttons.edit.inGrid %}
-                    <a class="btn {{ btnClass }} btn-sm"
-                       href="{{ ag_run(agActionUrl, 'edit', {'id': entity.id}) }}"
-                       title="{{ 'f0ska.autogrid.button.modify'|trans }}"
-                       aria-label="{{ 'f0ska.autogrid.button.modify'|trans }}"
-                    >{{ ag_icons.edit() }}</a>
-                {% endif %}
-            {% endblock %}
-            {% block autogrid_grid_row_action_delete %}
-                {% if ag_run(agIsGranted, 'delete', entity) and definition.buttons.delete.inGrid and view.deleteActionFormView %}
-                    <button class="btn {{ btnClass }} btn-sm"
-                       type="submit"
-                       form="{{ view.deleteActionFormView.vars.attr.id }}"
-                       name="{{ view.deleteActionFormView.id.vars.full_name }}"
-                       value="{{ entity.id }}"
-                       onclick="return confirm('{{ 'f0ska.autogrid.dialog.delete_confirm'|trans }}');"
-                       title="{{ 'f0ska.autogrid.button.delete'|trans }}"
-                       aria-label="{{ 'f0ska.autogrid.button.delete'|trans }}"
-                    >{{ ag_icons.delete() }}</button>
-                {% endif %}
-            {% endblock %}
-            {% block autogrid_grid_row_custom_action %}{% endblock %}
-        </div>
-    </td>
-{% endif %}
+{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% set btnClass = grid.definition.htmlClasses.tbodyBtn|default('btn-outline-secondary') %}
+<td class="{{ grid.definition.htmlClasses.actionColumnValue|default('text-end text-nowrap pt-0 pb-0 align-middle') }}">
+    <div class="d-inline-flex align-items-center gap-1 py-1" role="group">
+        {% block autogrid_grid_row_action_view %}
+            {% if ag_granted(grid, 'view', entity) and grid.definition.buttons.view.inGrid %}
+                <a class="btn {{ btnClass }} btn-sm"
+                   href="{{ ag_url(grid, 'view', {'id': ag_id(grid, entity)}) }}"
+                   title="{{ 'f0ska.autogrid.button.view'|trans }}"
+                   aria-label="{{ 'f0ska.autogrid.button.view'|trans }}"
+                >{{ ag_icons.view() }}</a>
+            {% endif %}
+        {% endblock %}
+        {% block autogrid_grid_row_action_edit %}
+            {% if ag_granted(grid, 'edit', entity) and grid.definition.buttons.edit.inGrid %}
+                <a class="btn {{ btnClass }} btn-sm"
+                   href="{{ ag_url(grid, 'edit', {'id': ag_id(grid, entity)}) }}"
+                   title="{{ 'f0ska.autogrid.button.modify'|trans }}"
+                   aria-label="{{ 'f0ska.autogrid.button.modify'|trans }}"
+                >{{ ag_icons.edit() }}</a>
+            {% endif %}
+        {% endblock %}
+        {% block autogrid_grid_row_action_delete %}
+            {% if ag_granted(grid, 'delete', entity) and grid.definition.buttons.delete.inGrid and view.deleteActionFormView %}
+                <button class="btn {{ btnClass }} btn-sm"
+                   type="submit"
+                   form="{{ view.deleteActionFormView.vars.attr.id }}"
+                   name="{{ view.deleteActionFormView.id.vars.full_name }}"
+                   value="{{ ag_id(grid, entity) }}"
+                   onclick="return confirm('{{ 'f0ska.autogrid.dialog.delete_confirm'|trans }}');"
+                   title="{{ 'f0ska.autogrid.button.delete'|trans }}"
+                   aria-label="{{ 'f0ska.autogrid.button.delete'|trans }}"
+                >{{ ag_icons.delete() }}</button>
+            {% endif %}
+        {% endblock %}
+        {% block autogrid_grid_row_custom_action %}{% endblock %}
+    </div>
+</td>

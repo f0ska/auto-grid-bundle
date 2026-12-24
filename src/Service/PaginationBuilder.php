@@ -12,23 +12,30 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Service;
 
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-class PaginationBuilder
+/**
+ * @internal
+ */
+final class PaginationBuilder
 {
-    public function build(Parameters $parameters): void
+    /**
+     * @return array{page: int, count: int, limit: int, limits: list<int>} The first page if the requested one is empty.
+     */
+    public function build(GridContext $grid, int $count): array
     {
-        $pageLimits = $parameters->definition->pageLimits;
-        $limit = $parameters->request['limit'] ?? null;
-        if (!$limit || !in_array($limit, $pageLimits, true)) {
-            $limit = reset($pageLimits);
+        $limits = $grid->definition->pageLimits;
+        $limit = $grid->state->get('limit');
+        if (!in_array($limit, $limits, true)) {
+            $limit = $limits[0];
         }
+        $page = $grid->state->get('page', 1);
 
-        $parameters->view->pagination = [
-            'limits' => $pageLimits,
+        return [
+            'limits' => $limits,
             'limit'  => $limit,
-            'page'   => $parameters->request['page'] ?? 1,
-            'count'  => 0,
+            'page'   => $page <= ceil($count / $limit) ? $page : 1,
+            'count'  => $count,
         ];
     }
 }

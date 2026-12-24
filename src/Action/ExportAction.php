@@ -15,40 +15,38 @@ namespace F0ska\AutoGridBundle\Action;
 use F0ska\AutoGridBundle\Builder\GridQueryBuilder;
 use F0ska\AutoGridBundle\Event\ExportEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class ExportAction extends AbstractAction
+final class ExportAction extends AbstractAction
 {
     public function __construct(
         private readonly GridQueryBuilder $gridQueryBuilder,
         private readonly FormFacade $formFacade,
         private readonly RequestStack $requestStack,
-        private readonly EventDispatcherInterface $dispatcher
+        private readonly GridEventDispatcher $events,
+        private readonly GridUrlGenerator $urlGenerator
     ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionResult
     {
-        $request = $this->requestStack->getCurrentRequest();
-        $form = $this->formFacade->buildExportActionForm($parameters);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $code = $form->get('code')->getData();
-            $event = new ExportEvent($code, $this->gridQueryBuilder->buildGenericParts($parameters), $parameters);
-            $this->dispatcher->dispatch($event, ExportEvent::EVENT_NAME);
-            $this->dispatcher->dispatch($event, ExportEvent::EVENT_NAME . '.' . $code);
-            $this->dispatcher->dispatch($event, ExportEvent::EVENT_NAME . '.' . $autoGrid->getId());
-            $url = $event->getRedirectUrl() ?? $parameters->actionUrl('grid');
-            $autoGrid->setResponse(new RedirectResponse($url));
-            return;
+        $form = $this->formFacade->buildExportActionForm($grid);
+        $form->handleRequest($this->requestStack->getCurrentRequest());
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            throw new GridAccessDeniedException();
         }
 
-        throw new GridAccessDeniedException();
+        $code = $form->get('code')->getData();
+        $event = new ExportEvent($code, $this->gridQueryBuilder->buildGenericParts($grid), $grid);
+        $grid = $this->events->dispatch($event, ExportEvent::EVENT_NAME, $code);
+
+        return ActionResult::response(
+            $grid,
+            new RedirectResponse($event->getRedirectUrl() ?? $this->urlGenerator->generate($grid, 'grid'))
+        );
     }
 }

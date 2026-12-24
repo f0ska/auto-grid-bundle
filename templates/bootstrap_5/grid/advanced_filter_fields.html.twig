@@ -1,7 +1,7 @@
 {% block autogrid_grid_advanced_filter_fields %}
     <div class="row">
-        {% for field in fields %}
-            {% if field.canFilter %}
+        {% for field in grid.fields %}
+            {% if attribute(view.advancedFilterFormView, field.name) is defined %}
                 {% set formField = attribute(view.advancedFilterFormView, field.name) %}
                 {% block autogrid_grid_advanced_filter_field %}
                     {% if formField.children|length %}

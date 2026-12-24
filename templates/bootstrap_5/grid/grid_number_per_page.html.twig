@@ -1,5 +1,5 @@
 {% if view.pagination.limits|length > 1 %}
-    {% set btnClass = definition.htmlClasses.tfootBtn|default('btn-outline-secondary') %}
+    {% set btnClass = grid.definition.htmlClasses.tfootBtn|default('btn-outline-secondary') %}
     {% block autogrid_grid_limit %}
         <div class="d-inline-flex align-items-center gap-2">
             <span class="small text-body-secondary fw-semibold">{{ 'f0ska.autogrid.rows'|trans }}</span>
@@ -14,7 +14,7 @@
                         {% set calcOffset = (view.pagination.count > view.pagination.limit ? view.pagination.limit : view.pagination.count) * (view.pagination.page - 1) + 1 %}
                         {% set toPage = (calcOffset / pageLimit)|round(0, 'ceil')|ag_to_int %}
                         <a type="button"
-                           href="{{ ag_run(agActionUrl, 'grid', {'limit': pageLimit, 'page': toPage}) }}"
+                           href="{{ ag_url(grid, 'grid', {'limit': pageLimit, 'page': toPage}) }}"
                            class="btn btn-sm {{ btnClass }}">{{ pageLimit }}</a>
                     {% endblock %}
                 {% endif %}

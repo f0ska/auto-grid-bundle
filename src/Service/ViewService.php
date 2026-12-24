@@ -12,117 +12,96 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Service;
 
+use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Builder\ChoiceBuilder;
-use F0ska\AutoGridBundle\Model\FieldParameter;
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Component\Form\FormView;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Grid\GridMode;
+use F0ska\AutoGridBundle\Model\ViewParameter;
+use Symfony\Component\Form\FormInterface;
 
-class ViewService
+/**
+ * Prepares the variable "view" of the templates.
+ *
+ * @internal
+ */
+final class ViewService
 {
     public function __construct(
         private readonly FormFacade $formFacade,
         private readonly ConfigurationService $configuration,
         private readonly PaginationBuilder $paginationBuilder,
         private readonly FieldsetService $fieldsetService,
-        private readonly TemplateGuesserService $templateGuesserService,
-        private readonly ChoiceBuilder $choiceBuilder
+        private readonly FieldDisplayService $fieldDisplay,
+        private readonly ChoiceBuilder $choiceBuilder,
+        private readonly GridAccess $access
     ) {
     }
 
-    public function prepareView(Parameters $parameters): void
+    /**
+     * @param array{page: int, count: int, limit: int, limits: list<int>}|null $pagination
+     */
+    public function prepareView(GridContext $grid, ?array $pagination = null): ViewParameter
     {
-        $displayFormView = $this->formFacade->buildDisplayForm($parameters)->createView();
+        $view = new ViewParameter();
+        $this->updateDisplay($view, $grid);
+        $view->pagination = $pagination ?? $this->paginationBuilder->build($grid, 0);
 
-        foreach ($parameters->fields as $field) {
-            $this->addViewParameters($displayFormView, $field);
-            $this->templateGuesserService->guess($field, $parameters->definition);
+        $view->filterFormViews = array_map(
+            static fn(FormInterface $form) => $form->createView(),
+            $this->formFacade->buildFilterForms($grid)
+        );
+        $view->advancedFilterFormView = $this->formFacade->buildAdvancedFilterForm($grid)?->createView();
+        $view->searchFormView = $this->formFacade->buildSearchForm($grid)?->createView();
+        $this->prepareSelectableActions($view, $grid);
+        if ($this->access->isGranted($grid, 'delete')) {
+            $view->deleteActionFormView = $this->formFacade->buildDeleteActionForm($grid)->createView();
         }
 
-        $filterData = $this->formFacade->buildFilterForms($parameters);
-        $parameters->view->filterForms = $filterData['filterForms'];
-        $parameters->view->filterFormViews = $filterData['filterFormViews'];
-        $parameters->view->advancedFilterForm = $filterData['advancedFilterForm'];
-        $parameters->view->advancedFilterFormView = $filterData['advancedFilterFormView'];
-
-        $this->buildSearchForm($parameters);
-
-        $parameters->view->fieldset = $this->fieldsetService->build($parameters);
-
-        $this->buildFormThemes($parameters);
-        $this->paginationBuilder->build($parameters);
-        $this->buildMassAction($parameters);
-        $this->buildExportAction($parameters);
-        $this->buildDeleteAction($parameters);
+        return $view;
     }
 
-    private function addViewParameters(FormView $displayFormView, FieldParameter $field): void
+    /**
+     * Applies a changed context to what a page displays, without its forms.
+     */
+    public function updateDisplay(ViewParameter $view, GridContext $grid): void
     {
-        $usefulKeys = ['choices', 'money_pattern'];
-        if (!isset($displayFormView->children[$field->name])) {
-            return;
-        }
-        $vars = $displayFormView->children[$field->name]->vars;
-        foreach ($usefulKeys as $usefulKey) {
-            if (!empty($vars[$usefulKey])) {
-                $field->view[$usefulKey] = $vars[$usefulKey];
-            }
-        }
+        $this->preparePage($view, $grid);
+        $view->fields = $this->fieldDisplay->get($grid);
+        $view->fieldset = $this->fieldsetService->build($grid);
+        $view->formThemes = $grid->definition->formThemes ?? $this->configuration->getFormThemes() ?? [];
     }
 
-    private function buildFormThemes(Parameters $parameters): void
+    public function prepareErrorView(GridContext $grid): ViewParameter
     {
-        $parameters->view->formThemes = $parameters->definition->formThemes ?? $this->configuration->getFormThemes();
+        $view = new ViewParameter();
+        $this->preparePage($view, $grid);
+
+        return $view;
     }
 
-    private function buildMassAction(Parameters $parameters): void
+    private function preparePage(ViewParameter $view, GridContext $grid): void
     {
-        if (empty($parameters->permissions['mass'])) {
-            return;
-        }
-        $choices = $this->choiceBuilder->buildMassChoices($parameters);
-        if (!empty($choices)) {
-            $parameters->view->massActionChoices = $choices;
-            $parameters->view->massActionFormView = $this->formFacade
-                ->buildMassActionForm($parameters)
-                ->createView()
-            ;
-        }
+        $view->containerClass = $this->configuration->getFriendlyId();
+        $view->chrome = array_fill_keys(
+            ['title', 'grid_create', 'form_header', 'view_header', 'scroll_top'],
+            $grid->mode !== GridMode::Embedded
+        );
     }
 
-    private function buildSearchForm(Parameters $parameters): void
+    private function prepareSelectableActions(ViewParameter $view, GridContext $grid): void
     {
-        if ($parameters->definition->search === null || empty($parameters->permissions['search'])) {
-            return;
+        if ($this->access->isGranted($grid, 'mass')) {
+            $view->massActionChoices = $this->choiceBuilder->buildMassChoices($grid);
+        }
+        if ($view->massActionChoices !== []) {
+            $view->massActionFormView = $this->formFacade->buildMassActionForm($grid)->createView();
         }
 
-        $parameters->view->searchForm = $this->formFacade->buildSearchForm($parameters);
-        $parameters->view->searchFormView = $parameters->view->searchForm->createView();
-    }
-
-    private function buildExportAction(Parameters $parameters): void
-    {
-        if (empty($parameters->permissions['export'])) {
-            return;
+        if ($this->access->isGranted($grid, 'export')) {
+            $view->exportActionChoices = $this->choiceBuilder->buildExportChoices($grid);
         }
-        $choices = $this->choiceBuilder->buildExportChoices($parameters);
-        if (!empty($choices)) {
-            $parameters->view->exportActionChoices = $choices;
-            $parameters->view->exportActionFormView = $this->formFacade
-                ->buildExportActionForm($parameters)
-                ->createView()
-            ;
+        if ($view->exportActionChoices !== []) {
+            $view->exportActionFormView = $this->formFacade->buildExportActionForm($grid)->createView();
         }
-    }
-
-    private function buildDeleteAction(Parameters $parameters): void
-    {
-        if (empty($parameters->permissions['delete'])) {
-            return;
-        }
-
-        $parameters->view->deleteActionFormView = $this->formFacade
-            ->buildDeleteActionForm($parameters)
-            ->createView()
-        ;
     }
 }

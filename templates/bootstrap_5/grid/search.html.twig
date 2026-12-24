@@ -1,4 +1,4 @@
-{% if view.searchFormView and ag_run(agIsGranted, 'search') %}
+{% if view.searchFormView and ag_granted(grid, 'search') %}
     {% if view.formThemes is not empty %}
         {% form_theme view.searchFormView with view.formThemes %}
     {% endif %}
@@ -9,8 +9,8 @@
                 <button class="btn btn-outline-primary" type="submit">
                     {{- 'f0ska.autogrid.button.submit'|trans -}}
                 </button>
-                <a class="btn btn-outline-secondary {% if request.search is not defined %}disabled{% endif %}"
-                   href="{{ ag_run(agActionUrl, 'grid', {'search': null, 'page': null}) }}"
+                <a class="btn btn-outline-secondary {% if not grid.state.has('search') %}disabled{% endif %}"
+                   href="{{ ag_url(grid, 'grid', {'search': null, 'page': null}) }}"
                 >
                     {{- 'f0ska.autogrid.button.reset'|trans -}}
                 </a>

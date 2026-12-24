@@ -6,7 +6,7 @@
 
         {% set firstPage = 1 %}
         {% set lastPage = (view.pagination.count / view.pagination.limit)|round(0, 'ceil') ?: 1 %}
-        {% set btnClass = definition.htmlClasses.tfootBtn|default('btn-outline-secondary') %}
+        {% set btnClass = grid.definition.htmlClasses.tfootBtn|default('btn-outline-secondary') %}
 
         {% if view.pagination.page <= (leftCount + innerCount) %}
             {% set leftCount = innerCount * 2 + leftCount %}
@@ -46,7 +46,7 @@
                 {% else %}
                     {% block autogrid_grid_pagination_page %}
                         <a type="button"
-                           href="{{ ag_run(agActionUrl, 'grid', {'page': i|ag_to_int}) }}"
+                           href="{{ ag_url(grid, 'grid', {'page': i|ag_to_int}) }}"
                            class="btn btn-sm {{ btnClass }}">{{ i }}</a>
                     {% endblock %}
                 {% endif %}

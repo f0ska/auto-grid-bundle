@@ -1,20 +1,21 @@
-{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
-{% set linkClass = definition.htmlClasses.theadLink|default('link-secondary') %}
-{% set linkClassActive = definition.htmlClasses.theadLinkActive|default('link-primary') %}
+{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% set linkClass = grid.definition.htmlClasses.theadLink|default('link-secondary') %}
+{% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('link-primary') %}
+{% set direction = grid.state.get('order', {})[field.name] ?? null %}
 
 {% block autogrid_grid_column_header_sort %}
-    {% if (attribute(request.order ?? {}, field.name) is not defined) or attribute(request.order, field.name) is same as null %}
+    {% if direction is null %}
         {% block autogrid_grid_column_header_sort_none %}
             <a class="{{ linkClass }}"
-               href="{{ ag_run(agActionUrl, 'grid', {'order': {(field.name): 'asc'}}) }}"
+               href="{{ ag_url(grid, 'grid', {'order': {(field.name): 'asc'}}) }}"
                title="{{ 'f0ska.autogrid.button.sort'|trans }}"
                aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
             >{{ ag_icons.sort_neutral() }}</a>
         {% endblock %}
-    {% elseif attribute(request.order, field.name) is same as 'asc' %}
+    {% elseif direction is same as 'asc' %}
         {% block autogrid_grid_column_header_sort_asc %}
             <a class="{{ linkClassActive }}"
-               href="{{ ag_run(agActionUrl, 'grid', {'order': {(field.name): 'desc'}}) }}"
+               href="{{ ag_url(grid, 'grid', {'order': {(field.name): 'desc'}}) }}"
                title="{{ 'f0ska.autogrid.button.sort'|trans }}"
                aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
             >{{ ag_icons.sort_asc() }}</a>
@@ -22,7 +23,7 @@
     {% else %}
         {% block autogrid_grid_column_header_sort_desc %}
             <a class="{{ linkClassActive }}"
-               href="{{ ag_run(agActionUrl, 'grid', {'order': {(field.name): null}}) }}"
+               href="{{ ag_url(grid, 'grid', {'order': {(field.name): null}}) }}"
                title="{{ 'f0ska.autogrid.button.sort'|trans }}"
                aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
             >{{ ag_icons.sort_desc() }}</a>

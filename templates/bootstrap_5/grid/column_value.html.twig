@@ -1,4 +1,4 @@
-{% if field.permissions.grid %}
+{% if view.fields[field.name].permissions.grid %}
     {% block autogrid_grid_column_value_cell %}
         <td class="{{ ag_column_class(field, 'value', 'align-middle') }}">
             {% block autogrid_grid_column_value_content %}

@@ -13,17 +13,15 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle;
 
 use F0ska\AutoGridBundle\Action\ActionInterface;
-use F0ska\AutoGridBundle\ActionParameter\ActionParameterInterface;
-use F0ska\AutoGridBundle\Condition\FilterConditionInterface;
-use F0ska\AutoGridBundle\Customization\CustomizationInterface;
 use F0ska\AutoGridBundle\DependencyInjection\F0skaAutoGridExtension;
-use F0ska\AutoGridBundle\RowActionPermission\RowActionPermissionInterface;
-use F0ska\AutoGridBundle\Search\SearchServiceInterface;
+use F0ska\AutoGridBundle\Query\Filter\FilterConditionInterface;
+use F0ska\AutoGridBundle\Query\Search\SearchInterface;
+use F0ska\AutoGridBundle\Request\ActionParameterInterface;
 use F0ska\AutoGridBundle\View\ViewServiceInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
-class F0skaAutoGridBundle extends AbstractBundle
+final class F0skaAutoGridBundle extends AbstractBundle
 {
     public function build(ContainerBuilder $container): void
     {
@@ -48,17 +46,7 @@ class F0skaAutoGridBundle extends AbstractBundle
         ;
 
         $container
-            ->registerForAutoconfiguration(CustomizationInterface::class)
-            ->addTag('autogrid.customization')
-        ;
-
-        $container
-            ->registerForAutoconfiguration(RowActionPermissionInterface::class)
-            ->addTag('autogrid.row_action_permission')
-        ;
-
-        $container
-            ->registerForAutoconfiguration(SearchServiceInterface::class)
+            ->registerForAutoconfiguration(SearchInterface::class)
             ->addTag('autogrid.search_service')
         ;
     }

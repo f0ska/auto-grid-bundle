@@ -29,22 +29,24 @@ final class AttributeReader
      */
     public function readClass(ReflectionClass $class): AttributeList
     {
-        return $this->read($class, $class->getName(), null);
+        return $this->read($class, $class->getName(), null, AttributeInterface::class);
     }
 
     /**
      * Reads the attributes of all properties from the classes that declare them, including private ones of parents.
      *
+     * @param class-string<AttributeInterface> $type Type of the attributes to read.
+     *
      * @return array<string, AttributeList> By property name, in the order of declaration.
      */
-    public function readProperties(ReflectionClass $class): array
+    public function readProperties(ReflectionClass $class, string $type = AttributeInterface::class): array
     {
         $attributes = [];
         for ($declaring = $class; $declaring !== false; $declaring = $declaring->getParentClass()) {
             foreach ($declaring->getProperties() as $property) {
                 if ($property->getDeclaringClass()->getName() === $declaring->getName()) {
                     $name = $property->getName();
-                    $attributes[$name] ??= $this->read($property, $declaring->getName(), $name);
+                    $attributes[$name] ??= $this->read($property, $declaring->getName(), $name, $type);
                 }
             }
         }
@@ -52,12 +54,19 @@ final class AttributeReader
         return $attributes;
     }
 
-    private function read(ReflectionClass|ReflectionProperty $source, string $class, ?string $property): AttributeList
-    {
+    /**
+     * @param class-string<AttributeInterface> $type
+     */
+    private function read(
+        ReflectionClass|ReflectionProperty $source,
+        string $class,
+        ?string $property,
+        string $type
+    ): AttributeList {
         try {
             return new AttributeList(array_map(
                 static fn(ReflectionAttribute $attribute): object => $attribute->newInstance(),
-                $source->getAttributes(AttributeInterface::class, ReflectionAttribute::IS_INSTANCEOF)
+                $source->getAttributes($type, ReflectionAttribute::IS_INSTANCEOF)
             ));
         } catch (InvalidArgumentException $exception) {
             throw new InvalidDefinitionException($class, $property, $exception->getMessage(), $exception);

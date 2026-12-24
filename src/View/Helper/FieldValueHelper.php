@@ -13,23 +13,26 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\View\Helper;
 
 use Doctrine\Common\Collections\Collection;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Exception\RenderException;
-use F0ska\AutoGridBundle\Model\FieldParameter;
 use Symfony\Component\PropertyAccess\Exception\ExceptionInterface;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
-class FieldValueHelper
+/**
+ * @internal
+ */
+final class FieldValueHelper
 {
     public function __construct(private readonly PropertyAccessorInterface $propertyAccessor)
     {
     }
 
-    public function getValue(object $entity, FieldParameter $field): mixed
+    public function getValue(object $entity, FieldDefinition $field): mixed
     {
         $object = $entity;
-        $property = $field->definition->property;
-        if ($field->definition->parent !== null) {
-            $object = $this->getPropertyValue($entity, $field->definition->parent);
+        $property = $field->property;
+        if ($field->parent !== null) {
+            $object = $this->getPropertyValue($entity, $field->parent);
         }
 
         if ($object instanceof Collection) {
@@ -48,12 +51,12 @@ class FieldValueHelper
         return $this->getPropertyValue($object, $property);
     }
 
-    public function setValue(object $entity, FieldParameter $field, mixed $value): void
+    public function setValue(object $entity, FieldDefinition $field, mixed $value): void
     {
         $object = $entity;
-        $property = $field->definition->property;
-        if ($field->definition->parent !== null) {
-            $object = $this->getPropertyValue($entity, $field->definition->parent);
+        $property = $field->property;
+        if ($field->parent !== null) {
+            $object = $this->getPropertyValue($entity, $field->parent);
         }
         $this->setPropertyValue($object, $property, $value);
     }

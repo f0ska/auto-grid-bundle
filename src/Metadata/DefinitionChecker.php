@@ -14,9 +14,8 @@ namespace F0ska\AutoGridBundle\Metadata;
 
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
-use F0ska\AutoGridBundle\Search\SearchServiceRegistry;
-use F0ska\AutoGridBundle\Service\FilterConditionListService;
-use F0ska\AutoGridBundle\View\ViewServiceRegistry;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 /**
  * Checks that the services and form types that a definition names exist.
@@ -26,9 +25,12 @@ use F0ska\AutoGridBundle\View\ViewServiceRegistry;
 final class DefinitionChecker
 {
     public function __construct(
-        private readonly FilterConditionListService $filterConditions,
-        private readonly SearchServiceRegistry $searchServices,
-        private readonly ViewServiceRegistry $viewServices
+        #[AutowireLocator('autogrid.filter_condition', indexAttribute: 'key')]
+        private readonly ContainerInterface $filterConditions,
+        #[AutowireLocator('autogrid.search_service', indexAttribute: 'key')]
+        private readonly ContainerInterface $searchServices,
+        #[AutowireLocator('autogrid.view_service', indexAttribute: 'key')]
+        private readonly ContainerInterface $viewServices
     ) {
     }
 

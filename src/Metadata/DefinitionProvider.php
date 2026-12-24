@@ -45,7 +45,7 @@ use F0ska\AutoGridBundle\Definition\RowActionRule;
 use F0ska\AutoGridBundle\Definition\SearchDefinition;
 use F0ska\AutoGridBundle\Definition\SelectableAction;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
-use F0ska\AutoGridBundle\Search\DefaultSearchService;
+use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridBundle\Service\ConfigurationService;
 
 use function Symfony\Component\String\u;
@@ -111,9 +111,10 @@ final class DefinitionProvider
             allowedByDefault: $attributes->get(DisallowActionsByDefault::class) === null,
             rowActionRules: array_map(
                 static fn(RowActionPermission $rule): RowActionRule => new RowActionRule(
-                    $rule->service,
+                    $rule->attribute,
                     array_values(array_unique($rule->actions)),
-                    $rule->effect === RowActionPermission::Deny
+                    $rule->effect === RowActionPermission::Deny,
+                    $rule->withContext
                 ),
                 $attributes->all(RowActionPermission::class)
             ),
@@ -183,7 +184,7 @@ final class DefinitionProvider
 
         return new SearchDefinition(
             array_values($attribute->fields),
-            $attribute->service ?? DefaultSearchService::class,
+            $attribute->service ?? DefaultSearch::class,
             $attribute->minLength,
             $attribute->maxLength,
             $attribute->fieldSelector

@@ -18,14 +18,16 @@ namespace F0ska\AutoGridBundle\Definition;
 final readonly class RowActionRule
 {
     /**
-     * @param class-string $service
+     * @param string $attribute Security attribute that a voter decides.
      * @param string[] $actions
-     * @param bool $denies Whether a positive answer of the service denies the action.
+     * @param bool $denies Whether a positive answer denies the action.
+     * @param bool $withContext Whether the subject is a RowAction instead of the entity.
      */
     public function __construct(
-        public string $service,
+        public string $attribute,
         public array $actions,
-        public bool $denies = false
+        public bool $denies = false,
+        public bool $withContext = false
     ) {
     }
 }

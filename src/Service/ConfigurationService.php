@@ -12,29 +12,43 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Service;
 
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-class ConfigurationService
+/**
+ * @internal
+ */
+final class ConfigurationService
 {
     public function __construct(
         private readonly array $config,
         private readonly RequestStack $requestStack
-    )
-    {
+    ) {
     }
 
-    public function getTemplate(string $templateCode): string
+    /**
+     * @param string $area Key below "template" in the configuration, such as "action.grid".
+     */
+    public function getTemplate(string $area): string
     {
-        $path = explode('.', $templateCode);
+        return $this->findTemplate($area)
+            ?? throw new InvalidArgumentException(sprintf('Unknown template area "%s".', $area));
+    }
+
+    /**
+     * Returns null if the configuration has no template for the area.
+     */
+    public function findTemplate(string $area): ?string
+    {
         $template = $this->config['template'];
-        foreach ($path as $node) {
-            $template = $template[$node];
+        foreach (explode('.', $area) as $node) {
+            $template = $template[$node] ?? null;
+        }
+        if (!is_string($template)) {
+            return null;
         }
 
-        if (str_starts_with($template, '@')) {
-            return $template;
-        }
-        return sprintf('%s/%s', $this->getTheme(), $template);
+        return str_starts_with($template, '@') ? $template : sprintf('%s/%s', $this->getTheme(), $template);
     }
 
     public function getFieldTemplate(string $type): string

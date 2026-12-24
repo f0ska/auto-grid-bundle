@@ -2,6 +2,6 @@
     {% if (value is null) %}
         -
     {% else %}
-        {{ value.format(field.view.format) }}
+        {{ value.format(view.fields[field.name].format) }}
     {% endif %}
 {% endblock %}

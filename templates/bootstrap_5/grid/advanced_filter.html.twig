@@ -1,8 +1,8 @@
-{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
-{% if view.advancedFilterFormView and ag_run(agIsGranted, 'advanced_filter') %}
-    {% set advancedFilterDisplay = definition.advancedFilter.display|default('modal') %}
-    {% set advancedFilterCollapsed = definition.advancedFilter.collapsed ?? true %}
-    {% set advancedFilterOpen = request.filter is defined or not advancedFilterCollapsed %}
+{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% if view.advancedFilterFormView and ag_granted(grid, 'advanced_filter') %}
+    {% set advancedFilterDisplay = grid.definition.advancedFilter.display|default('modal') %}
+    {% set advancedFilterCollapsed = grid.definition.advancedFilter.collapsed ?? true %}
+    {% set advancedFilterOpen = grid.state.has('filter') or not advancedFilterCollapsed %}
     {% if advancedFilterDisplay == 'inline' %}
         {% block autogrid_grid_advanced_filter_inline %}
             <style>
@@ -76,7 +76,7 @@
                     {% endif %}
                     {% block autogrid_grid_advanced_filter_inline_form %}
                         {{ form_start(view.advancedFilterFormView) }}
-                        {{ include(definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
+                        {{ include(grid.definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
                         {{ form_rest(view.advancedFilterFormView) }}
                         {{ form_end(view.advancedFilterFormView) }}
                     {% endblock %}
@@ -91,8 +91,8 @@
                             </button>
                         </div>
                         <div class="col col-6">
-                            <a class="btn btn-outline-secondary w-100 m-0 {% if request.filter is not defined %}disabled{% endif %}"
-                               href="{{ ag_run(agActionUrl, 'grid', {'filter': null}) }}"
+                            <a class="btn btn-outline-secondary w-100 m-0 {% if not grid.state.has('filter') %}disabled{% endif %}"
+                               href="{{ ag_url(grid, 'grid', {'filter': null}) }}"
                             >
                                 {{- 'f0ska.autogrid.button.reset'|trans -}}
                             </a>
@@ -104,9 +104,9 @@
     {% else %}
     {% block autogrid_grid_advanced_filter_modal %}
         <div class="modal fade"
-             id="adv{{ agId }}"
+             id="adv{{ grid.id }}"
              tabindex="-1"
-             aria-labelledby="adv{{ agId }}Label"
+             aria-labelledby="adv{{ grid.id }}Label"
              aria-hidden="true"
         >
             {% block autogrid_grid_advanced_filter_dialog %}
@@ -115,7 +115,7 @@
                         <div class="modal-content text-start">
                             {% block autogrid_grid_advanced_filter_header %}
                                 <div class="modal-header">
-                                    <h1 class="modal-title fs-5" id="adv{{ agId }}Label">
+                                    <h1 class="modal-title fs-5" id="adv{{ grid.id }}Label">
                                         {{ ag_icons.filter() }}
                                         {{ 'f0ska.autogrid.button.advanced_filter'|trans }}
                                     </h1>
@@ -131,7 +131,7 @@
                                         {% endif %}
                                         {% block autogrid_grid_advanced_filter_form %}
                                             {{ form_start(view.advancedFilterFormView) }}
-                                            {{ include(definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
+                                            {{ include(grid.definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
                                             {{ form_rest(view.advancedFilterFormView) }}
                                             {{ form_end(view.advancedFilterFormView) }}
                                         {% endblock %}
@@ -155,8 +155,8 @@
                                             </div>
                                             <div class="col col-6">
                                                 {% block autogrid_grid_advanced_filter_reset_button %}
-                                                    <a class="btn btn-outline-secondary w-100 m-0 {% if request.filter is not defined %}disabled{% endif %}"
-                                                       href="{{ ag_run(agActionUrl, 'grid', {'filter': null}) }}"
+                                                    <a class="btn btn-outline-secondary w-100 m-0 {% if not grid.state.has('filter') %}disabled{% endif %}"
+                                                       href="{{ ag_url(grid, 'grid', {'filter': null}) }}"
                                                     >
                                                         {{- 'f0ska.autogrid.button.reset'|trans -}}
                                                     </a>

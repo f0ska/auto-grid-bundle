@@ -12,27 +12,35 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
+use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-class FilterAction extends AbstractAction
+final class FilterAction extends AbstractAction
 {
-    public function __construct(private readonly RequestStack $requestStack)
-    {
+    public function __construct(
+        private readonly FormFacade $formFacade,
+        private readonly RequestStack $requestStack,
+        private readonly GridUrlGenerator $urlGenerator
+    ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionResult
     {
         $filter = [];
         $request = $this->requestStack->getCurrentRequest();
-        foreach ($parameters->view->filterForms as $fieldName => $form) {
+        foreach ($this->formFacade->buildFilterForms($grid) as $fieldName => $form) {
             $form->handleRequest($request);
             if ($form->isSubmitted()) {
                 $filter[$fieldName] = $form->get($fieldName)->getViewData();
             }
         }
-        $autoGrid->setResponse(new RedirectResponse($parameters->actionUrl('grid', ['filter' => $filter])));
+
+        return ActionResult::response(
+            $grid,
+            new RedirectResponse($this->urlGenerator->generate($grid, 'grid', ['filter' => $filter]))
+        );
     }
 }

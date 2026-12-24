@@ -12,10 +12,13 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Builder;
 
-use F0ska\AutoGridBundle\Condition\InCondition;
+use F0ska\AutoGridBundle\Access\GridAccess;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FilterDefinition;
-use F0ska\AutoGridBundle\Model\FieldParameter;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\Filter\InCondition;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
+use F0ska\AutoGridBundle\Service\FieldDisplayService;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -25,42 +28,44 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 
-class FilterFormBuilder
+/**
+ * @internal
+ */
+final class FilterFormBuilder
 {
     public function __construct(
         private readonly FormFactoryInterface $formFactory,
-        private readonly ChoiceBuilder $choiceBuilder
+        private readonly ChoiceBuilder $choiceBuilder,
+        private readonly GridAccess $access,
+        private readonly GridUrlGenerator $urlGenerator,
+        private readonly FieldDisplayService $fieldDisplay
     ) {
     }
 
-    public function buildSingleFieldFilterForm(string $fieldName, Parameters $parameters): FormInterface
+    public function buildSingleFieldFilterForm(string $fieldName, GridContext $grid): FormInterface
     {
-        $formName = 'filter-' . $fieldName . '-' . $parameters->agId;
-        $builder = $this->getFilterFormBuilder($formName, 'filter', $parameters);
-        foreach ($parameters->fields as $field) {
-            if ($field->name === $fieldName && $field->canFilter) {
-                $this->addFilterField($builder, $field, true);
+        $formName = 'filter-' . $fieldName . '-' . $grid->id;
+        $builder = $this->getFilterFormBuilder($formName, 'filter', $grid);
+        foreach ($grid->fields as $field) {
+            if ($field->name === $fieldName && $this->access->isFilterable($grid, $field, 'filter')) {
+                $this->addFilterField($builder, $grid, $field, true);
                 continue;
             }
-            if ($builder->has($field->name)) {
-                $builder->remove($field->name);
-            }
+            $builder->remove($field->name);
         }
         return $builder->getForm();
     }
 
-    public function buildAdvancedFilterForm(Parameters $parameters): FormInterface
+    public function buildAdvancedFilterForm(GridContext $grid): FormInterface
     {
-        $formName = 'filter-' . $parameters->agId;
-        $builder = $this->getFilterFormBuilder($formName, 'advanced_filter', $parameters);
-        foreach ($parameters->fields as $field) {
-            if ($field->canFilter) {
-                $this->addFilterField($builder, $field, false);
+        $formName = 'filter-' . $grid->id;
+        $builder = $this->getFilterFormBuilder($formName, 'advanced_filter', $grid);
+        foreach ($grid->fields as $field) {
+            if ($this->access->isFilterable($grid, $field, 'advanced_filter')) {
+                $this->addFilterField($builder, $grid, $field, false);
                 continue;
             }
-            if ($builder->has($field->name)) {
-                $builder->remove($field->name);
-            }
+            $builder->remove($field->name);
         }
         return $builder->getForm();
     }
@@ -68,28 +73,32 @@ class FilterFormBuilder
     private function getFilterFormBuilder(
         string $formName,
         string $action,
-        Parameters $parameters
+        GridContext $grid
     ): FormBuilderInterface {
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
-            $this->getFormType($action, $parameters),
+            $this->getFormType($action, $grid),
             null,
             ['attr' => ['id' => $formName . uniqid('-'), 'data-turbo' => 'false']]
         );
         $builder->setMethod('POST');
-        $builder->setAction($parameters->actionUrl($action));
+        $builder->setAction($this->urlGenerator->generate($grid, $action));
         return $builder;
     }
 
-    private function addFilterField(FormBuilderInterface $builder, FieldParameter $field, bool $required): void
-    {
-        $filter = $field->definition->filter;
+    private function addFilterField(
+        FormBuilderInterface $builder,
+        GridContext $grid,
+        FieldDefinition $field,
+        bool $required
+    ): void {
+        $filter = $field->filter;
         if ($filter === null || $builder->has($field->name)) {
             return;
         }
 
-        $filter = $this->useDisplayedChoices($field, $filter);
-        $options = $filter->formOptions + ['label' => $field->definition->label];
+        $filter = $this->useDisplayedChoices($grid, $field, $filter);
+        $options = $filter->formOptions + ['label' => $field->label];
         if ($filter->expandWhenRequired) {
             $options['expanded'] = $required;
         }
@@ -104,18 +113,23 @@ class FilterFormBuilder
     /**
      * Offers the choices of a form type that the grid uses for the displayed action.
      */
-    private function useDisplayedChoices(FieldParameter $field, FilterDefinition $filter): FilterDefinition
-    {
-        $choices = $field->view['choices'] ?? null;
+    private function useDisplayedChoices(
+        GridContext $grid,
+        FieldDefinition $field,
+        FilterDefinition $filter
+    ): FilterDefinition {
         if (
-            !$choices
-            || !$filter->isFormTypeGuessed
+            !$filter->isFormTypeGuessed
             || in_array(
                 $filter->formType,
                 [ChoiceType::class, EnumType::class, EntityType::class, CollectionType::class],
                 true
             )
         ) {
+            return $filter;
+        }
+        $choices = $this->fieldDisplay->get($grid)[$field->name]['choices'] ?? [];
+        if ($choices === []) {
             return $filter;
         }
 
@@ -127,8 +141,8 @@ class FilterFormBuilder
         return $filter->with(formType: ChoiceType::class, formOptions: $options);
     }
 
-    private function getFormType(string $action, Parameters $parameters): string
+    private function getFormType(string $action, GridContext $grid): string
     {
-        return $parameters->definition->formTypes[$action] ?? FormType::class;
+        return $grid->definition->formTypes[$action] ?? FormType::class;
     }
 }

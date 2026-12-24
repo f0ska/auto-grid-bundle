@@ -12,46 +12,40 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Event\EntityEvent;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Service\FormProcessorService;
-use F0ska\AutoGridBundle\Service\RedirectService;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class CreateAction extends AbstractAction
+final class CreateAction extends AbstractAction
 {
     public function __construct(
-        private readonly EntityBuilder $entityBuilder,
+        private readonly RecordFactory $recordFactory,
         private readonly FormProcessorService $formProcessor,
-        private readonly RedirectService $redirectService,
-        private readonly EventDispatcherInterface $dispatcher
+        private readonly SaveRedirect $saveRedirect,
+        private readonly GridEventDispatcher $events
     ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionResult
     {
-        $entity = $this->entityBuilder->getNewEntity($parameters);
-        $event = new EntityEvent($entity, $parameters);
-        $this->dispatcher->dispatch($event, EntityEvent::CREATE_EVENT_NAME);
-        $this->dispatcher->dispatch($event, EntityEvent::CREATE_EVENT_NAME . '.' . $autoGrid->getId());
-        $result = $this->formProcessor->process($entity, $autoGrid, $parameters);
+        $entity = $this->recordFactory->create($grid);
+        $grid = $this->events->dispatch(new EntityEvent($entity, $grid), EntityEvent::CREATE_EVENT_NAME);
+        $result = $this->formProcessor->process($entity, $grid);
 
-        if ($result->isSuccess()) {
-            $autoGrid->setResponse(
-                $this->redirectService->getSubmitRedirect(
-                    $result->getForm(),
-                    $result->getEntity()->getId(),
-                    $parameters
-                )
+        return $result->success
+            ? ActionResult::response(
+                $result->grid,
+                $this->saveRedirect->create($result->grid, $entity, $result->form->getExtraData()['redirect'] ?? null)
+            )
+            : ActionResult::template(
+                $result->grid,
+                'action.form',
+                ['entity' => $entity, 'form' => $result->form->createView()]
             );
-            return;
-        }
+    }
 
-        $autoGrid->setTemplate($parameters->getActionTemplate('form'));
-        $autoGrid->setContext(
-            $parameters->render(['entity' => $result->getEntity(), 'form' => $result->getForm()->createView()])
-        );
+    public function isNavigation(): bool
+    {
+        return true;
     }
 }

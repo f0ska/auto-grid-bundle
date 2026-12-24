@@ -1,21 +1,26 @@
 services:
     _defaults:
         public: false
-        autowire: false
+        autowire: true
         autoconfigure: false
 
     F0ska\AutoGridBundle\:
-        resource: '../src/{Builder/*,Service/*,Factory/*}'
-        autowire: true
+        resource: '../src/{Access,Builder,Factory,Metadata,Request,Service}/*'
+        exclude:
+            - '../src/Access/RowAction.php'
+            - '../src/Metadata/AttributeList.php'
+            - '../src/Request/GridRequest.php'
+            - '../src/Request/*Parameter.php'
 
-    F0ska\AutoGridBundle\Metadata\:
-        resource: '../src/Metadata/*'
-        exclude: '../src/Metadata/AttributeList.php'
-        autowire: true
+    F0ska\AutoGridBundle\View\Helper\:
+        resource: '../src/View/Helper/*'
+
+    F0ska\AutoGridBundle\Service\ConfigurationService:
+        arguments:
+            $config: '%f0ska_auto_grid.config%'
 
     # Form types of the bundle by Doctrine type, for types whose form Symfony does not guess.
     F0ska\AutoGridBundle\Metadata\FormGuesser:
-        autowire: true
         arguments:
             $ownFormTypes:
                 json: &json { type: F0ska\AutoGridBundle\Form\Type\JsonType, options: { } }
@@ -29,84 +34,71 @@ services:
     F0ska\AutoGridBundle\Twig\:
         resource: '../src/Twig/*'
         lazy: true
-        autowire: true
         autoconfigure: true
 
-    F0ska\AutoGridBundle\Action\:
-        resource: '../src/Action/*'
-        autowire: true
-        autoconfigure: true
+    # A tagged service states its key, so that a service that decorates it takes over the key.
 
-    F0ska\AutoGridBundle\Condition\:
-        resource: '../src/Condition/*'
-        autowire: true
-        autoconfigure: true
+    F0ska\AutoGridBundle\Action\GridEventDispatcher: ~
+    F0ska\AutoGridBundle\Action\RecordFactory: ~
+    F0ska\AutoGridBundle\Action\SaveRedirect: ~
 
-    F0ska\AutoGridBundle\ActionParameter\:
-        resource: '../src/ActionParameter/*'
-        autowire: true
-        autoconfigure: true
+    F0ska\AutoGridBundle\Action\GridAction:
+        tags: [ { name: autogrid.action, key: grid } ]
+    F0ska\AutoGridBundle\Action\ViewAction:
+        tags: [ { name: autogrid.action, key: view } ]
+    F0ska\AutoGridBundle\Action\CreateAction:
+        tags: [ { name: autogrid.action, key: create } ]
+    F0ska\AutoGridBundle\Action\EditAction:
+        tags: [ { name: autogrid.action, key: edit } ]
+    F0ska\AutoGridBundle\Action\DeleteAction:
+        tags: [ { name: autogrid.action, key: delete } ]
+    F0ska\AutoGridBundle\Action\FilterAction:
+        tags: [ { name: autogrid.action, key: filter } ]
+    F0ska\AutoGridBundle\Action\AdvancedFilterAction:
+        tags: [ { name: autogrid.action, key: advanced_filter } ]
+    F0ska\AutoGridBundle\Action\SearchAction:
+        tags: [ { name: autogrid.action, key: search } ]
+    F0ska\AutoGridBundle\Action\MassAction:
+        tags: [ { name: autogrid.action, key: mass } ]
+    F0ska\AutoGridBundle\Action\ExportAction:
+        tags: [ { name: autogrid.action, key: export } ]
+    F0ska\AutoGridBundle\Action\ErrorAction:
+        tags: [ { name: autogrid.action, key: error } ]
 
-    F0ska\AutoGridBundle\View\:
-        resource: '../src/View/*'
-        exclude: '../src/View/Helper'
-        autowire: true
-        autoconfigure: true
+    F0ska\AutoGridBundle\Request\FilterParameter:
+        tags: [ { name: autogrid.action.parameter, key: filter } ]
+    F0ska\AutoGridBundle\Request\IdParameter:
+        tags: [ { name: autogrid.action.parameter, key: id } ]
+    F0ska\AutoGridBundle\Request\LimitParameter:
+        tags: [ { name: autogrid.action.parameter, key: limit } ]
+    F0ska\AutoGridBundle\Request\OrderParameter:
+        tags: [ { name: autogrid.action.parameter, key: order } ]
+    F0ska\AutoGridBundle\Request\PageParameter:
+        tags: [ { name: autogrid.action.parameter, key: page } ]
+    F0ska\AutoGridBundle\Request\RedirectParameter:
+        tags: [ { name: autogrid.action.parameter, key: redirect } ]
+    F0ska\AutoGridBundle\Request\SearchParameter:
+        tags: [ { name: autogrid.action.parameter, key: search } ]
 
-    F0ska\AutoGridBundle\View\Helper\:
-        resource: '../src/View/Helper/*'
-        autowire: true
+    F0ska\AutoGridBundle\Query\Filter\AssociationCondition:
+        tags: [ { name: autogrid.filter_condition, key: F0ska\AutoGridBundle\Query\Filter\AssociationCondition } ]
+    F0ska\AutoGridBundle\Query\Filter\ContainsCondition:
+        tags: [ { name: autogrid.filter_condition, key: F0ska\AutoGridBundle\Query\Filter\ContainsCondition } ]
+    F0ska\AutoGridBundle\Query\Filter\ExactCondition:
+        tags: [ { name: autogrid.filter_condition, key: F0ska\AutoGridBundle\Query\Filter\ExactCondition } ]
+    F0ska\AutoGridBundle\Query\Filter\InCondition:
+        tags: [ { name: autogrid.filter_condition, key: F0ska\AutoGridBundle\Query\Filter\InCondition } ]
+    F0ska\AutoGridBundle\Query\Filter\RangeCondition:
+        tags: [ { name: autogrid.filter_condition, key: F0ska\AutoGridBundle\Query\Filter\RangeCondition } ]
+    F0ska\AutoGridBundle\Query\Filter\StartsWithCondition:
+        tags: [ { name: autogrid.filter_condition, key: F0ska\AutoGridBundle\Query\Filter\StartsWithCondition } ]
 
-    F0ska\AutoGridBundle\RowActionPermission\:
-        resource: '../src/RowActionPermission/*'
-        autowire: true
-        autoconfigure: true
+    F0ska\AutoGridBundle\Query\Search\DefaultSearch:
+        tags: [ { name: autogrid.search_service, key: F0ska\AutoGridBundle\Query\Search\DefaultSearch } ]
 
-    F0ska\AutoGridBundle\Search\:
-        resource: '../src/Search/*'
-        autowire: true
-        autoconfigure: true
-
-    F0ska\AutoGridBundle\View\ViewServiceRegistry:
-        autowire: true
-        arguments:
-            $services: !tagged_locator 'autogrid.view_service'
-
-    F0ska\AutoGridBundle\RowActionPermission\RowActionPermissionRegistry:
-        autowire: true
-        lazy: true
-        arguments:
-            $services: !tagged_iterator 'autogrid.row_action_permission'
-
-    F0ska\AutoGridBundle\Search\SearchServiceRegistry:
-        autowire: true
-        arguments:
-            $services: !tagged_locator 'autogrid.search_service'
-
-    F0ska\AutoGridBundle\Service\ConfigurationService:
-        autowire: true
-        arguments:
-            $config: '%f0ska_auto_grid.config%'
-
-    F0ska\AutoGridBundle\Service\ActionListService:
-        autowire: true
-        lazy: true
-        arguments:
-            $actions: !tagged_iterator 'autogrid.action'
-
-    F0ska\AutoGridBundle\Service\ActionParametersListService:
-        autowire: true
-        lazy: true
-        arguments:
-            $actionParameters: !tagged_iterator 'autogrid.action.parameter'
-
-    F0ska\AutoGridBundle\Service\FilterConditionListService:
-        autowire: true
-        arguments:
-            $conditions: !tagged_locator 'autogrid.filter_condition'
-
-    F0ska\AutoGridBundle\Service\CustomizationService:
-        autowire: true
-        lazy: true
-        arguments:
-            $customizations: !tagged_iterator 'autogrid.customization'
+    F0ska\AutoGridBundle\View\BinaryViewService:
+        tags: [ { name: autogrid.view_service, key: F0ska\AutoGridBundle\View\BinaryViewService } ]
+    F0ska\AutoGridBundle\View\ChoiceViewService:
+        tags: [ { name: autogrid.view_service, key: F0ska\AutoGridBundle\View\ChoiceViewService } ]
+    F0ska\AutoGridBundle\View\DefaultViewService:
+        tags: [ { name: autogrid.view_service, key: F0ska\AutoGridBundle\View\DefaultViewService } ]

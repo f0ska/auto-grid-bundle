@@ -14,6 +14,8 @@ namespace F0ska\AutoGridBundle\DBAL;
 
 /**
  * Provides a compatibility layer for Doctrine DBAL types that may differ across versions.
+ *
+ * @internal
  */
 final class TypesCompatibility
 {

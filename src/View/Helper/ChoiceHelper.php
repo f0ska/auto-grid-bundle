@@ -12,21 +12,27 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\View\Helper;
 
-use F0ska\AutoGridBundle\Model\FieldParameter;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Service\FieldDisplayService;
 use Symfony\Component\Form\ChoiceList\View\ChoiceView;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class ChoiceHelper
+/**
+ * @internal
+ */
+final class ChoiceHelper
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
-        private readonly PropertyAccessorInterface $propertyAccessor
+        private readonly PropertyAccessorInterface $propertyAccessor,
+        private readonly FieldDisplayService $fieldDisplay
     ) {
     }
 
-    public function getLabels(mixed $values, FieldParameter $field): array
+    public function getLabels(mixed $values, FieldDefinition $field, GridContext $grid): array
     {
         if ($values === null) {
             return [];
@@ -40,7 +46,7 @@ class ChoiceHelper
         $result = [];
         foreach ($values as $value) {
             $key = $this->resolveKey($value);
-            $choice = $this->getSelectedChoice($field, $key);
+            $choice = $this->getSelectedChoice($field, $grid, $key);
             if ($choice) {
                 $label = $choice->label;
                 if ($label instanceof TranslatableInterface) {
@@ -54,7 +60,7 @@ class ChoiceHelper
         return $result;
     }
 
-    public function getValues(mixed $values, FieldParameter $field): array
+    public function getValues(mixed $values, FieldDefinition $field, GridContext $grid): array
     {
         if ($values === null) {
             return [];
@@ -65,7 +71,7 @@ class ChoiceHelper
         $result = [];
         foreach ($values as $value) {
             $key = $this->resolveKey($value);
-            $choice = $this->getSelectedChoice($field, $key);
+            $choice = $this->getSelectedChoice($field, $grid, $key);
             if ($choice) {
                 $result[] = $choice->value;
             }
@@ -87,10 +93,10 @@ class ChoiceHelper
         return $value;
     }
 
-    private function getSelectedChoice(FieldParameter $field, mixed $key): ?ChoiceView
+    private function getSelectedChoice(FieldDefinition $field, GridContext $grid, mixed $key): ?ChoiceView
     {
         $type = gettype($key);
-        foreach ($field->view['choices'] ?? [] as $choice) {
+        foreach ($this->fieldDisplay->get($grid)[$field->name]['choices'] ?? [] as $choice) {
             $value = $choice->value;
             settype($value, $type);
             if ($value === $key) {

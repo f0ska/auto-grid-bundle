@@ -13,39 +13,45 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Action\GridEventDispatcher;
 use F0ska\AutoGridBundle\Event\SaveEvent;
-use F0ska\AutoGridBundle\Model\AutoGrid;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Model\FormProcessResult;
-use F0ska\AutoGridBundle\Model\Parameters;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class FormProcessorService
+/**
+ * Saves a record with the submitted form.
+ *
+ * @internal
+ */
+final class FormProcessorService
 {
     public function __construct(
         private readonly FormFacade $formFacade,
         private readonly RequestStack $requestStack,
         private readonly EntityManagerInterface $entityManager,
-        private readonly EventDispatcherInterface $dispatcher
+        private readonly GridEventDispatcher $events,
+        private readonly FieldDisplayService $fieldDisplay
     ) {
     }
 
-    public function process(object $entity, AutoGrid $autoGrid, Parameters $parameters): FormProcessResult
+    public function process(object $entity, GridContext $grid): FormProcessResult
     {
-        $form = $this->formFacade->buildEntityForm($entity, $parameters);
-        $form->handleRequest($this->requestStack->getCurrentRequest());
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $event = new SaveEvent($entity, $form, $parameters);
-            $this->dispatcher->dispatch($event, $event::EVENT_NAME);
-            $this->dispatcher->dispatch($event, $event::EVENT_NAME . '.' . $autoGrid->getId());
-
-            $this->entityManager->persist($entity);
-            $this->entityManager->flush();
-
-            return new FormProcessResult(true, $entity, $form);
+        $request = $this->requestStack->getCurrentRequest();
+        if (!$request?->isMethod('POST')) {
+            // The page shows the whole lists: loaded first, they save a query for every associated record in the form.
+            $this->fieldDisplay->get($grid);
+        }
+        $form = $this->formFacade->buildEntityForm($entity, $grid);
+        $form->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            return new FormProcessResult(false, $form, $grid);
         }
 
-        return new FormProcessResult(false, $entity, $form);
+        $grid = $this->events->dispatch(new SaveEvent($entity, $form, $grid), SaveEvent::EVENT_NAME);
+        $this->entityManager->persist($entity);
+        $this->entityManager->flush();
+
+        return new FormProcessResult(true, $form, $grid);
     }
 }

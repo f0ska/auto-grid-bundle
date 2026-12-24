@@ -13,14 +13,15 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Event\ErrorEvent;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Service\ViewService;
 
-class ErrorAction extends AbstractAction
+final class ErrorAction extends AbstractAction
 {
-    public function __construct(private readonly EventDispatcherInterface $dispatcher)
-    {
+    public function __construct(
+        private readonly GridEventDispatcher $events,
+        private readonly ViewService $viewService
+    ) {
     }
 
     public function isRestrictable(): bool
@@ -28,12 +29,14 @@ class ErrorAction extends AbstractAction
         return false;
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionResult
     {
-        $event = new ErrorEvent($parameters);
-        $this->dispatcher->dispatch($event, $event::EVENT_NAME);
-        $this->dispatcher->dispatch($event, $event::EVENT_NAME . '.' . $autoGrid->getId());
-        $autoGrid->setTemplate($parameters->getActionTemplate('error'));
-        $autoGrid->setContext($parameters->render());
+        $grid = $this->events->dispatch(new ErrorEvent($grid), ErrorEvent::EVENT_NAME);
+
+        return ActionResult::template(
+            $grid,
+            'action.error',
+            ['view' => $this->viewService->prepareErrorView($grid)]
+        );
     }
 }

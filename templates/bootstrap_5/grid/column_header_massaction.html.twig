@@ -1,7 +1,7 @@
 {% if view.massActionFormView %}
-    {% set btnClass = definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
+    {% set btnClass = grid.definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
     {% block autogrid_grid_column_header_massaction %}
-        <th class="{{ definition.htmlClasses.massActionColumnHeader|default('align-middle') }}">
+        <th class="{{ grid.definition.htmlClasses.massActionColumnHeader|default('align-middle') }}">
             {{ form_start(view.massActionFormView) }}
             {% block autogrid_grid_column_header_massaction_dropdown %}
                 <div class="input-group">

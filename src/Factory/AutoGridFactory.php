@@ -14,39 +14,42 @@ namespace F0ska\AutoGridBundle\Factory;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Query\Expr;
-use Doctrine\ORM\Query\Expr\Andx;
-use Doctrine\ORM\Query\Expr\Comparison;
-use Doctrine\ORM\Query\Expr\Func;
-use Doctrine\ORM\Query\Expr\Orx;
 use Doctrine\ORM\Query\Parameter;
 use F0ska\AutoGridBundle\Exception\InvalidGridIdException;
+use F0ska\AutoGridBundle\Exception\RequestException;
+use F0ska\AutoGridBundle\Grid\AutoGrid;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Grid\GridMode;
+use F0ska\AutoGridBundle\Grid\GridRoute;
+use F0ska\AutoGridBundle\Grid\GridScope;
 use F0ska\AutoGridBundle\Metadata\DefinitionProvider;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Service\RequestService;
-use F0ska\AutoGridBundle\ValueObject\AutoGridMode;
+use Symfony\Component\HttpFoundation\RequestStack;
 
-class AutoGridFactory
+/**
+ * Creates grids and runs their actions.
+ */
+final class AutoGridFactory
 {
     public function __construct(
         private readonly DefinitionProvider $definitionProvider,
         private readonly GridIdGenerator $gridIdGenerator,
-        private readonly RequestService $requestService
+        private readonly GridLifecycle $lifecycle,
+        private readonly RequestStack $requestStack
     ) {
     }
 
     /**
      * @param class-string $entityClass
      * @param string|null $gridId ASCII letters, digits, "_" and "-"; generated if null.
-     * @param Comparison|Func|Andx|Orx|string|null $queryExpression
-     * @param ArrayCollection<Parameter>|null $queryParameters
+     * @param Expr\Comparison|Expr\Func|Expr\Andx|Expr\Orx|string|null $queryExpression
+     * @param ArrayCollection<int, Parameter>|null $queryParameters
      * @param string|null $initialAction
      * @param array<string, int|string|array> $initialParameters
      * @param string|null $routePrefix
      * @param array<string, int|string> $routeParameters
-     * @param array $customization
-     * @param AutoGridMode $mode
+     * @param array<array-key, mixed> $customization
+     * @param GridMode $mode
      * @param array<string, mixed> $context
-     * @return AutoGrid
      */
     public function create(
         string $entityClass,
@@ -58,28 +61,33 @@ class AutoGridFactory
         ?string $routePrefix = null,
         array $routeParameters = [],
         array $customization = [],
-        AutoGridMode $mode = AutoGridMode::Default,
+        GridMode $mode = GridMode::Default,
         array $context = []
     ): AutoGrid {
         if ($gridId !== null) {
             InvalidGridIdException::check($gridId);
         }
+        $request = $this->requestStack->getCurrentRequest() ?? throw new RequestException('Request not found');
         $definition = $this->definitionProvider->get($entityClass);
-        $autoGrid = new AutoGrid(
-            $gridId ?? $this->gridIdGenerator->generateGridId($definition->entityClass),
-            $definition,
-            $this->gridIdGenerator->generateContainerId()
+
+        return $this->lifecycle->run(
+            new GridContext(
+                id: $gridId ?? $this->gridIdGenerator->generateGridId($definition->entityClass),
+                action: $initialAction ?: 'grid',
+                definition: $definition,
+                containerId: $this->gridIdGenerator->generateContainerId(),
+                scope: new GridScope($queryExpression ?: null, $queryParameters ?? [], $context),
+                route: new GridRoute(
+                    (string) $request->attributes->get('_route'),
+                    $request->attributes->get('_route_params') ?? [],
+                    $routePrefix,
+                    $routeParameters
+                ),
+                mode: $mode,
+                customization: $customization,
+                initialParameters: $initialParameters
+            ),
+            $request
         );
-        $autoGrid->setQueryExpression($queryExpression);
-        $autoGrid->setQueryParameters($queryParameters);
-        $autoGrid->setInitialAction($initialAction);
-        $autoGrid->setInitialParameters($initialParameters);
-        $autoGrid->setRoutePrefix($routePrefix);
-        $autoGrid->setRouteParameters($routeParameters);
-        $autoGrid->setCustomizationParameters($customization);
-        $autoGrid->setGridContext($context);
-        $autoGrid->setMode($mode);
-        $this->requestService->processRequest($autoGrid);
-        return $autoGrid;
     }
 }

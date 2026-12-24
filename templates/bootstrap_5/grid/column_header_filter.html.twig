@@ -1,7 +1,7 @@
-{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
-{% set isFilterActive = (attribute(request.filter ?? {}, field.name) is defined) and attribute(request.filter, field.name) is not same as null %}
-{% set linkClass = definition.htmlClasses.theadLink|default('link-secondary') %}
-{% set linkClassActive = definition.htmlClasses.theadLinkActive|default('link-primary') %}
+{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% set isFilterActive = (grid.state.get('filter', {})[field.name] ?? null) is not null %}
+{% set linkClass = grid.definition.htmlClasses.theadLink|default('link-secondary') %}
+{% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('link-primary') %}
 {% block autogrid_grid_column_header_filter %}
     <span class="dropdown-center">
         {% block autogrid_grid_column_header_filter_icon %}
@@ -35,7 +35,7 @@
                             {{- 'f0ska.autogrid.button.submit'|trans -}}
                         </button>
                         <a class="btn btn-sm btn-outline-secondary w-50 {% if not isFilterActive %}disabled{% endif %}"
-                           href="{{ ag_run(agActionUrl, 'grid', {'filter': {(field.name): null}}) }}"
+                           href="{{ ag_url(grid, 'grid', {'filter': {(field.name): null}}) }}"
                         >
                             {{- 'f0ska.autogrid.button.reset'|trans -}}
                         </a>

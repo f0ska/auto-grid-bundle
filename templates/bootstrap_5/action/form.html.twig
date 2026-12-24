@@ -1,27 +1,27 @@
-{% extends definition.templates['base'] ?? ag_template('base') %}
-{% import definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% extends grid.definition.templates['base'] ?? ag_template('base') %}
+{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
 {% block autogrid %}
     <table class="table">
         {% block autogrid_form_header %}
-            {% if chrome.form_header %}
-            {% set btnClass = definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
-            <thead class="{{ definition.htmlClasses.thead|default('') }}">
+            {% if view.chrome.form_header %}
+            {% set btnClass = grid.definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
+            <thead class="{{ grid.definition.htmlClasses.thead|default('') }}">
             <tr>
                 <td class="align-middle px-0">
                     <div class="container-fluid py-2">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 {% block autogrid_form_header_back_button %}
-                                    {% if ag_run(agIsGranted, 'grid') %}
-                                        <a class="btn btn-sm {{ btnClass }}" href="{{ ag_run(agActionUrl, 'grid') }}">
+                                    {% if ag_granted(grid, 'grid') %}
+                                        <a class="btn btn-sm {{ btnClass }}" href="{{ ag_url(grid, 'grid') }}">
                                             {{ ag_icons.arrow_left() }}&nbsp;{{ 'f0ska.autogrid.button.back'|trans }}
                                         </a>
                                     {% endif %}
                                 {% endblock %}
                                 {% block autogrid_form_header_view_button %}
-                                    {% if action is not same as 'create' and ag_run(agIsGranted, 'view', entity) and definition.buttons.view.inEdit %}
+                                    {% if grid.action is not same as 'create' and ag_granted(grid, 'view', entity) and grid.definition.buttons.view.inEdit %}
                                         <a class="btn btn-sm {{ btnClass }}"
-                                           href="{{ ag_run(agActionUrl, 'view', {'id': entity.id}) }}"
+                                           href="{{ ag_url(grid, 'view', {'id': ag_id(grid, entity)}) }}"
                                         >
                                             {{ ag_icons.view() }}&nbsp;{{ 'f0ska.autogrid.button.view'|trans }}
                                         </a>
@@ -31,9 +31,9 @@
                             <div class="flex-grow-1 text-center">
                                 {% block autogrid_form_header_title %}
                                     <span class="badge rounded-pill text-bg-light fw-normal px-3 py-2 border">
-                                        {{ ('f0ska.autogrid.action.' ~ action)|trans }}
-                                        {% if action is not same as 'create' %}
-                                            &nbsp;{{ ag_icons.id() }}{{ entity.id }}
+                                        {{ ('f0ska.autogrid.action.' ~ grid.action)|trans }}
+                                        {% if grid.action is not same as 'create' %}
+                                            &nbsp;{{ ag_icons.id() }}{{ ag_id(grid, entity) }}
                                         {% endif %}
                                     </span>
                                 {% endblock %}
@@ -46,12 +46,12 @@
                                     </button>
                                 {% endblock %}
                                 {% block autogrid_form_header_delete_button %}
-                                    {% if action is not same as 'create' and ag_run(agIsGranted, 'delete', entity) and definition.buttons.delete.inEdit and view.deleteActionFormView %}
+                                    {% if grid.action is not same as 'create' and ag_granted(grid, 'delete', entity) and grid.definition.buttons.delete.inEdit and view.deleteActionFormView %}
                                         <button class="btn btn-sm btn-outline-danger"
                                            type="submit"
                                            form="{{ view.deleteActionFormView.vars.attr.id }}"
                                            name="{{ view.deleteActionFormView.id.vars.full_name }}"
-                                           value="{{ entity.id }}"
+                                           value="{{ ag_id(grid, entity) }}"
                                            onclick="return confirm('{{ 'f0ska.autogrid.dialog.delete_confirm'|trans }}');"
                                         >
                                             {{ ag_icons.delete() }}&nbsp;{{ 'f0ska.autogrid.button.delete'|trans }}
@@ -68,7 +68,7 @@
         {% endblock %}
 
         {% block autogrid_form_body %}
-            <tbody class="{{ definition.htmlClasses.tbody|default('') }}">
+            <tbody class="{{ grid.definition.htmlClasses.tbody|default('') }}">
             <tr>
                 <td class="px-0 border-0">
                     {% block autogrid_form_form %}
@@ -76,7 +76,7 @@
                             {% form_theme form with view.formThemes %}
                         {% endif %}
                         {% if view.fieldset.defined %}
-                            {{ include(definition.templates['fieldset.form'] ?? ag_template('fieldset.form')) }}
+                            {{ include(grid.definition.templates['fieldset.form'] ?? ag_template('fieldset.form')) }}
                         {% else %}
                             <div class="container-fluid pt-3">
                                 <div class="row">

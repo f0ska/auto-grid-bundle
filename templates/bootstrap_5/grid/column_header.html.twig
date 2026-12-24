@@ -1,25 +1,25 @@
-{% if field.permissions.grid %}
+{% if view.fields[field.name].permissions.grid %}
     {% block autogrid_grid_column_header_cell %}
         <th class="{{ ag_column_class(field, 'header', 'align-middle') }}">
             <span style="display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; min-width: 0; vertical-align: middle;">
                 <span style="display: inline-flex; align-items: center; flex-shrink: 0;">
                     {% block autogrid_grid_column_header_sort %}
-                        {% if (field.canSort) %}
-                            {{ include(definition.templates['grid.column_header_sort'] ?? ag_template('grid.column_header_sort')) }}
+                        {% if (view.fields[field.name].can_sort) %}
+                            {{ include(grid.definition.templates['grid.column_header_sort'] ?? ag_template('grid.column_header_sort')) }}
                         {% endif %}
                     {% endblock %}
                 </span>
 
-                <span style="display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ field.definition.label|trans }}">
+                <span style="display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ field.label|trans }}">
                     {% block autogrid_grid_column_header_label %}
-                        {{ field.definition.label|trans }}
+                        {{ field.label|trans }}
                     {% endblock %}
                 </span>
 
                 <span style="display: inline-flex; align-items: center; flex-shrink: 0;">
                     {% block autogrid_grid_column_header_filter %}
-                        {% if (field.canFilter and ag_run(agIsGranted, 'filter')) %}
-                            {{ include(definition.templates['grid.column_header_filter'] ?? ag_template('grid.column_header_filter')) }}
+                        {% if (view.fields[field.name].can_filter and ag_granted(grid, 'filter')) %}
+                            {{ include(grid.definition.templates['grid.column_header_filter'] ?? ag_template('grid.column_header_filter')) }}
                         {% endif %}
                     {% endblock %}
                 </span>

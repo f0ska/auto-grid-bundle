@@ -15,7 +15,10 @@ namespace F0ska\AutoGridBundle\Service;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 
-class QueryFieldResolver
+/**
+ * @internal
+ */
+final class QueryFieldResolver
 {
     public function resolve(QueryBuilder $builder, string $field): string
     {

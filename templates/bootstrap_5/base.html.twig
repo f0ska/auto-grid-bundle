@@ -1,13 +1,13 @@
-<div id="{{ containerId }}" class="{{ containerClass }} instance-{{ agId }}">
+<div id="{{ grid.containerId }}" class="{{ view.containerClass }} instance-{{ grid.id }}">
     {% block autogrid_header %}
-        {% if chrome.title and definition.title is not empty %}
+        {% if view.chrome.title and grid.title is not empty %}
             <div class="mb-3 text-center h4 text-secondary">
-                {{ definition.title|trans }}
+                {{ grid.title|trans }}
             </div>
         {% endif %}
     {% endblock %}
     {% block autogrid_before %}
-        {% set autogridBeforeTemplate = definition.templates.before ?? null %}
+        {% set autogridBeforeTemplate = grid.definition.templates.before ?? null %}
         {% if autogridBeforeTemplate is not empty %}
             {{ include(autogridBeforeTemplate) }}
         {% endif %}
@@ -21,7 +21,7 @@
         {% endif %}
     {% endblock %}
     {% block autogrid_after %}
-        {% set autogridAfterTemplate = definition.templates.after ?? null %}
+        {% set autogridAfterTemplate = grid.definition.templates.after ?? null %}
         {% if autogridAfterTemplate is not empty %}
             {{ include(autogridAfterTemplate) }}
         {% endif %}
