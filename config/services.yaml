@@ -15,7 +15,7 @@ services:
     F0ska\AutoGridBundle\Query\:
         resource: '../src/Query/*.php'
         exclude:
-            - '../src/Query/{BuilderState,DqlFragment,NameSequence,RecordList}.php'
+            - '../src/Query/RecordQueryBuilder.php'
 
     F0ska\AutoGridBundle\Form\FilterValueMapper: ~
 

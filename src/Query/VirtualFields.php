@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Query;
 
-use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Exception\RenderException;
@@ -27,16 +26,14 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
  */
 final class VirtualFields
 {
-    public function __construct(
-        private readonly QueryBuilderHelper $helper,
-        private readonly PropertyAccessorInterface $propertyAccessor
-    ) {
+    public function __construct(private readonly PropertyAccessorInterface $propertyAccessor)
+    {
     }
 
     /**
      * Selects the values of all fields; execute() writes them into the records.
      */
-    public function select(QueryBuilder $builder, GridContext $grid): void
+    public function select(RecordQueryBuilder $builder, GridContext $grid): void
     {
         foreach ($this->getFields($grid) as $field) {
             $builder->addSelect(sprintf('(%s) AS %s', $this->buildDql($builder, $field), $this->getAlias($field)));
@@ -46,7 +43,7 @@ final class VirtualFields
     /**
      * Selects the value of one field only for the order of the query.
      */
-    public function selectHidden(QueryBuilder $builder, FieldDefinition $field): void
+    public function selectHidden(RecordQueryBuilder $builder, FieldDefinition $field): void
     {
         $builder->addSelect(sprintf('(%s) AS HIDDEN %s', $this->buildDql($builder, $field), $this->getAlias($field)));
     }
@@ -64,7 +61,7 @@ final class VirtualFields
     /**
      * @return list<object> Records with the selected values.
      */
-    public function execute(QueryBuilder $builder, GridContext $grid): array
+    public function execute(RecordQueryBuilder $builder, GridContext $grid): array
     {
         $rows = $builder->getQuery()->getResult();
         $fields = $this->getFields($grid);
@@ -100,12 +97,12 @@ final class VirtualFields
         return 'vdql_' . md5($field->entityClass . ':' . $field->name);
     }
 
-    private function buildDql(QueryBuilder $builder, FieldDefinition $field): string
+    private function buildDql(RecordQueryBuilder $builder, FieldDefinition $field): string
     {
         $root = $builder->getRootAliases()[0];
         $owner = $field->parent === null
             ? $root
-            : (string) strstr($this->helper->resolvePath($builder, $field->name), '.', true);
+            : (string) strstr($builder->resolvePath($field->name), '.', true);
 
         return str_replace(['{this}', '{root}'], [$owner, $root], (string) $field->dql);
     }

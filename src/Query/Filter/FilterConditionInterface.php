@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Query\Filter;
 
-use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 
 interface FilterConditionInterface
 {
@@ -23,7 +23,7 @@ interface FilterConditionInterface
      *
      * The builder selects the grid entity and belongs to this call; read its root alias from it. It may get parameters,
      * joins and an order, which precedes the order of the grid and names only fields of the grid entity and to-one
-     * paths of QueryBuilderHelper. A condition on a to-many association concerns an associated record of its own. The
+     * paths of resolvePath(). A condition on a to-many association concerns an associated record of its own. The
      * method may be called several times for one request with other aliases, so it must not change anything but the
      * builder.
      *
@@ -33,7 +33,7 @@ interface FilterConditionInterface
      * @return mixed DQL expression, or null for no restriction.
      */
     public function buildExpression(
-        QueryBuilder $builder,
+        RecordQueryBuilder $builder,
         string $path,
         FieldDefinition $field,
         mixed $value,

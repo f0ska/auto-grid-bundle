@@ -28,7 +28,6 @@ final class RecordLoader
         private readonly EntityManagerInterface $entityManager,
         private readonly GridQueryFactory $queries,
         private readonly GridAccess $access,
-        private readonly QueryBuilderHelper $helper,
         private readonly VirtualFields $virtualFields
     ) {
     }
@@ -89,9 +88,9 @@ final class RecordLoader
         $identifier = $grid->definition->identifier;
         $path = $builder->getRootAliases()[0] . '.' . $identifier->property;
         $values = array_map(fn(string $id): mixed => $identifier->parse($id, $this->entityManager), $ids);
-        $builder->andWhere(count($values) === 1
-            ? sprintf('%s = %s', $path, $this->helper->bindFor($builder, $path, $values[0], true))
-            : sprintf('%s IN (%s)', $path, $this->helper->bindFor($builder, $path, $values, true)));
+        $isSingle = count($values) === 1;
+        $parameter = $identifier->bind($builder, $builder->createAlias(), $isSingle ? $values[0] : $values);
+        $builder->andWhere(sprintf($isSingle ? '%s = %s' : '%s IN (%s)', $path, $parameter));
 
         return $this->virtualFields->execute($builder, $grid);
     }

@@ -12,22 +12,17 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Query\Filter;
 
-use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
+use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 
 /**
  * Compares with the values "from" and "to", each of which may be missing.
  */
 final class RangeCondition implements FilterConditionInterface
 {
-    public function __construct(private readonly QueryBuilderHelper $helper)
-    {
-    }
-
     public function buildExpression(
-        QueryBuilder $builder,
+        RecordQueryBuilder $builder,
         string $path,
         FieldDefinition $field,
         mixed $value,
@@ -36,7 +31,7 @@ final class RangeCondition implements FilterConditionInterface
         $expressions = [];
         foreach (['from' => '>=', 'to' => '<='] as $limit => $operator) {
             if (($value[$limit] ?? '') !== '') {
-                $parameter = $this->helper->bindFor($builder, $path, $value[$limit]);
+                $parameter = $builder->bind($value[$limit], $path);
                 $expressions[] = sprintf('%s %s %s', $path, $operator, $parameter);
             }
         }

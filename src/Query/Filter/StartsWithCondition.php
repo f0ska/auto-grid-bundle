@@ -12,24 +12,19 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Query\Filter;
 
-use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Query\QueryBuilderHelper;
+use F0ska\AutoGridBundle\Query\RecordQueryBuilder;
 
 final class StartsWithCondition implements FilterConditionInterface
 {
-    public function __construct(private readonly QueryBuilderHelper $helper)
-    {
-    }
-
     public function buildExpression(
-        QueryBuilder $builder,
+        RecordQueryBuilder $builder,
         string $path,
         FieldDefinition $field,
         mixed $value,
         GridContext $grid
     ): mixed {
-        return $this->helper->like($builder, $path, (string) $value, true);
+        return $builder->like($path, (string) $value, true);
     }
 }

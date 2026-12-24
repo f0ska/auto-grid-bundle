@@ -30,15 +30,15 @@ final class GridAction extends AbstractAction
 
     public function execute(GridContext $grid): ActionTemplate
     {
-        $records = $this->queryFactory->createList($grid);
-        $count = $records->count();
+        $builder = $this->queryFactory->createUnorderedBuilder($grid);
+        $count = $this->queryFactory->count($builder);
         $pagination = $this->paginationBuilder->build($grid, $count);
         if ($pagination['page'] !== $grid->state->get('page', 1)) {
             $grid = $grid->with(state: $grid->state->with(['page' => null]));
         }
         $view = $this->viewService->prepareView($grid, $pagination);
 
-        $entities = $records->getPage($pagination['page'], $pagination['limit']);
+        $entities = $this->queryFactory->loadPage($builder, $grid, $pagination['page'], $pagination['limit']);
 
         $this->events->dispatch(new GridEvent($entities, $count, $grid), GridEvent::EVENT_NAME);
 

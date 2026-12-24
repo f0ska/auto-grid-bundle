@@ -23,10 +23,8 @@ use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
  */
 final class AssociatedRecordFinder
 {
-    public function __construct(
-        private readonly EntityManagerInterface $entityManager,
-        private readonly QueryBuilderHelper $helper
-    ) {
+    public function __construct(private readonly EntityManagerInterface $entityManager)
+    {
     }
 
     /**
@@ -55,8 +53,8 @@ final class AssociatedRecordFinder
         }
 
         $builder = $this->entityManager->createQueryBuilder()->select('e')->from($identifier->entityClass, 'e');
-        $path = 'e.' . $identifier->property;
-        $builder->where(sprintf('%s IN (%s)', $path, $this->helper->bindFor($builder, $path, $missing, true)));
+        $parameter = $identifier->bind($builder, 'ids', $missing);
+        $builder->where(sprintf('e.%s IN (%s)', $identifier->property, $parameter));
 
         return [...$entities, ...$builder->getQuery()->getResult()];
     }
