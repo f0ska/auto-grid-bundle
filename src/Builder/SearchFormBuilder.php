@@ -49,34 +49,29 @@ final class SearchFormBuilder
         $search = $grid->definition->search;
         $builder = $this->formFactory->createNamedBuilder(
             $formName,
-            $grid->definition->formTypes['search'] ?? FormType::class,
+            FormType::class,
             null,
             ['attr' => ['id' => $formName . uniqid('-'), 'data-turbo' => 'false']]
         );
         $builder->setMethod('POST');
         $builder->setAction($this->urlGenerator->generate($grid, 'search'));
 
-        // A form type of the application may define the fields itself.
-        if (!$builder->has('term')) {
-            $builder->add('term', TextType::class, [
-                'required' => false,
-                'empty_data' => null,
-                'attr' => ['minlength' => $search->minLength, 'maxlength' => $search->maxLength],
-                'constraints' => [new Length(min: $search->minLength, max: $search->maxLength)],
-            ]);
-        }
-        $builder->get('term')->setData($grid->state->get('search')['term'] ?? null);
+        $builder->add('term', TextType::class, [
+            'required' => false,
+            'empty_data' => null,
+            'data' => $grid->state->get('search')['term'] ?? null,
+            'attr' => ['minlength' => $search->minLength, 'maxlength' => $search->maxLength],
+            'constraints' => [new Length(min: $search->minLength, max: $search->maxLength)],
+        ]);
 
         if ($search->fieldSelector) {
-            if (!$builder->has('fields')) {
-                $builder->add('fields', ChoiceType::class, [
-                    'required' => false,
-                    'multiple' => true,
-                    'expanded' => true,
-                    'choices' => $this->buildFieldChoices($grid, $fields),
-                ]);
-            }
-            $builder->get('fields')->setData($grid->state->get('search')['fields'] ?? $fields);
+            $builder->add('fields', ChoiceType::class, [
+                'required' => false,
+                'multiple' => true,
+                'expanded' => true,
+                'data' => $grid->state->get('search')['fields'] ?? $fields,
+                'choices' => $this->buildFieldChoices($grid, $fields),
+            ]);
         }
 
         return $builder->getForm();

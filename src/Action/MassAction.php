@@ -12,13 +12,13 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Query\RecordLoader;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
-use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -26,16 +26,16 @@ final class MassAction extends AbstractAction
 {
     public function __construct(
         private readonly RecordLoader $recordLoader,
-        private readonly FormFacade $formFacade,
+        private readonly EntityFormBuilder $formBuilder,
         private readonly RequestStack $requestStack,
         private readonly GridEventDispatcher $events,
         private readonly GridUrlGenerator $urlGenerator
     ) {
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $this->formFacade->buildMassActionForm($grid);
+        $form = $this->formBuilder->buildMassActionForm($grid);
         $form->handleRequest($this->requestStack->getCurrentRequest());
         if (!$form->isSubmitted() || !$form->isValid()) {
             throw new GridAccessDeniedException();
@@ -52,11 +52,8 @@ final class MassAction extends AbstractAction
             throw new GridEntityNotFoundException();
         }
         $event = new MassEvent($code, $ids, $grid);
-        $grid = $this->events->dispatch($event, MassEvent::EVENT_NAME, $code);
+        $this->events->dispatch($event, MassEvent::EVENT_NAME, $code);
 
-        return ActionResult::response(
-            $grid,
-            new RedirectResponse($event->getRedirectUrl() ?? $this->urlGenerator->generate($grid, 'grid'))
-        );
+        return new RedirectResponse($event->getRedirectUrl() ?? $this->urlGenerator->generate($grid, 'grid'));
     }
 }

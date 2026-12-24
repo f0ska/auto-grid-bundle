@@ -28,7 +28,7 @@ final class GridAction extends AbstractAction
     ) {
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): ActionTemplate
     {
         $records = $this->queryFactory->createList($grid);
         $count = $records->count();
@@ -40,16 +40,8 @@ final class GridAction extends AbstractAction
 
         $entities = $records->getPage($pagination['page'], $pagination['limit']);
 
-        $displayedGrid = $this->events->dispatch(new GridEvent($entities, $count, $grid), GridEvent::EVENT_NAME);
-        if ($displayedGrid !== $grid) {
-            $this->viewService->updateDisplay($view, $displayedGrid);
-        }
+        $this->events->dispatch(new GridEvent($entities, $count, $grid), GridEvent::EVENT_NAME);
 
-        return ActionResult::template($displayedGrid, 'action.grid', ['rows' => $entities, 'view' => $view]);
-    }
-
-    public function isNavigation(): bool
-    {
-        return true;
+        return new ActionTemplate('action.grid', ['grid' => $grid, 'rows' => $entities, 'view' => $view]);
     }
 }

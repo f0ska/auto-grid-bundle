@@ -14,7 +14,7 @@ namespace F0ska\AutoGridBundle\Factory;
 
 use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Action\ActionInterface;
-use F0ska\AutoGridBundle\Action\ActionResult;
+use F0ska\AutoGridBundle\Action\ActionTemplate;
 use F0ska\AutoGridBundle\Action\GridEventDispatcher;
 use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
@@ -23,7 +23,6 @@ use F0ska\AutoGridBundle\Exception\GridException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\AutoGrid;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Metadata\DefinitionChecker;
 use F0ska\AutoGridBundle\Request\GridRequest;
 use F0ska\AutoGridBundle\Request\NavigationStorage;
 use F0ska\AutoGridBundle\Request\RequestParser;
@@ -34,6 +33,7 @@ use F0ska\AutoGridBundle\Service\ViewService;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Runs the action that a request, the stored navigation or the controller chooses for a grid.
@@ -42,9 +42,6 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class GridLifecycle
 {
-    /** Actions whose request belongs to the page of the action "grid". */
-    private const array GRID_PAGE_ACTIONS = ['filter', 'advanced_filter', 'search', 'export', 'mass'];
-
     public function __construct(
         #[AutowireLocator('autogrid.action', indexAttribute: 'key')]
         private readonly ContainerInterface $actions,
@@ -53,7 +50,6 @@ final class GridLifecycle
         private readonly NavigationStorage $navigation,
         private readonly StateNormalizer $stateNormalizer,
         private readonly StateValidator $stateValidator,
-        private readonly DefinitionChecker $definitionChecker,
         private readonly GridEventDispatcher $events,
         private readonly ViewService $viewService,
         private readonly ConfigurationService $configuration
@@ -65,107 +61,49 @@ final class GridLifecycle
      */
     public function run(GridContext $grid, Request $request): AutoGrid
     {
-        $gridRequest = new GridRequest($grid->id, $grid->action, $grid->initialParameters);
-        $failure = null;
         try {
-            $gridRequest = $this->chooseRequest($gridRequest, $request);
-        } catch (GridException $exception) {
-            $failure = $exception;
-        }
-        try {
-            $result = $this->customize($grid, $gridRequest, $failure);
-            if ($result instanceof GridContext) {
-                $result = $this->execute($result);
-            }
-        } catch (GridException $exception) {
-            $lastGrid = $this->events->releaseLastGrid($grid)->with(action: $gridRequest->action);
-            $result = $this->createError($lastGrid, $exception);
-        }
-        $this->events->releaseLastGrid($grid);
+            $gridRequest = $this->chooseRequest($grid, $request);
+            $grid = $grid->with(action: $gridRequest->action);
+            $grid = $grid->with(state: $this->stateNormalizer->createState($gridRequest->parameters, $grid));
 
-        $autoGrid = new AutoGrid($grid->id);
-        if ($result->response !== null) {
-            $autoGrid->setResponse($result->response);
-        } else {
-            $autoGrid->setTemplate($result->template);
-            $autoGrid->setContext($result->variables);
-        }
-
-        return $autoGrid;
-    }
-
-    /**
-     * Reads the state and lets listeners change the context; a listener may also end the request with a response.
-     *
-     * @param GridException|null $failure Reason why the request could not be read; listeners run nevertheless.
-     *
-     * @throws GridException
-     */
-    private function customize(
-        GridContext $grid,
-        GridRequest $gridRequest,
-        ?GridException $failure
-    ): GridContext|ActionResult {
-        $definition = $grid->definition;
-        $grid = $grid->with(action: $gridRequest->action);
-        if ($failure === null) {
+            $event = new CustomizeEvent($grid);
             try {
-                $grid = $grid->with(state: $this->stateNormalizer->createState($gridRequest->parameters, $grid));
-            } catch (GridException $exception) {
-                $failure = $exception;
+                $this->events->dispatch($event, CustomizeEvent::EVENT_NAME);
+            } finally {
+                $grid = $event->getGrid();
             }
-        }
-        if ($failure !== null) {
-            $grid = $grid->with(message: $failure->getMessage());
-        }
 
-        $isOnGridPage = in_array($gridRequest->action, self::GRID_PAGE_ACTIONS, true);
-        $event = new CustomizeEvent(
-            $isOnGridPage ? $grid->with(action: 'grid') : $grid,
-            $gridRequest->action
-        );
-        try {
-            $grid = $this->events->dispatch($event, CustomizeEvent::EVENT_NAME)->with(action: $gridRequest->action);
-        } finally {
-            if ($gridRequest->isReceived && $event->getResponse() === null && $this->isNavigation($gridRequest)) {
+            $autoGrid = $this->createResult($grid, $this->execute($grid));
+            if ($gridRequest->isReceived && $autoGrid->getResponse() === null) {
                 $this->navigation->store($gridRequest);
             }
-        }
-        if ($event->getResponse() !== null) {
-            return ActionResult::response($grid, $event->getResponse());
-        }
-        if ($grid->definition !== $definition) {
-            $this->definitionChecker->check($grid->definition);
-        }
-        if ($failure !== null) {
-            throw $failure;
-        }
 
-        return $grid;
+            return $autoGrid;
+        } catch (GridException $exception) {
+            $grid = $grid->with(message: $exception->getMessage());
+
+            return $this->createResult($grid, $this->getAction('error')->execute($grid));
+        }
     }
 
     /**
-     * @param GridRequest $initial Request that the controller chose for the first page.
-     *
      * @throws InvalidGridParameterException if the request is malformed
      */
-    private function chooseRequest(GridRequest $initial, Request $request): GridRequest
+    private function chooseRequest(GridContext $grid, Request $request): GridRequest
     {
         $gridRequest = $this->requestParser->parse($request);
-        if ($gridRequest?->gridId === $initial->gridId) {
+        if ($gridRequest?->gridId === $grid->id) {
             return $gridRequest;
         }
-        $stored = $gridRequest === null ? null : $this->navigation->restore($initial->gridId);
 
-        return $stored !== null && $this->isNavigation($stored) ? $stored : $initial;
+        return ($gridRequest === null ? null : $this->navigation->restore($grid->id))
+            ?? new GridRequest($grid->id, $grid->action, $grid->initialParameters);
     }
 
-    private function isNavigation(GridRequest $request): bool
-    {
-        return $this->actions->has($request->action) && $this->getAction($request->action)->isNavigation();
-    }
-
-    private function execute(GridContext $grid): ActionResult
+    /**
+     * @throws GridException
+     */
+    private function execute(GridContext $grid): Response|ActionTemplate
     {
         if (!$this->actions->has($grid->action)) {
             throw new GridActionNotFoundException();
@@ -179,40 +117,28 @@ final class GridLifecycle
         }
         $this->stateValidator->validate($grid);
 
-        return $this->complete($action->execute($grid));
+        return $action->execute($grid);
     }
 
-    /**
-     * Adds what every template can use.
-     */
-    private function complete(ActionResult $result): ActionResult
+    private function createResult(GridContext $grid, Response|ActionTemplate $result): AutoGrid
     {
-        return $result->response !== null ? $result : ActionResult::template(
-            $result->grid,
-            $result->grid->definition->templates[$result->template]
-                ?? $this->configuration->findTemplate($result->template)
-                ?? $result->template,
-            [
-                'grid' => $result->grid,
-                'view' => $result->variables['view'] ?? $this->viewService->prepareView($result->grid),
-            ] + $result->variables
-        );
-    }
+        $autoGrid = new AutoGrid($grid->id);
+        if ($result instanceof Response) {
+            $autoGrid->setResponse($result);
 
-    private function createError(GridContext $grid, GridException $exception): ActionResult
-    {
-        $grid = $grid->with(message: $exception->getMessage());
-        try {
-            return $this->complete($this->getAction('error')->execute($grid));
-        } catch (GridException $exception) {
-            $grid = $this->events->releaseLastGrid($grid)->with(message: $exception->getMessage());
-
-            return $this->complete(ActionResult::template(
-                $grid,
-                'action.error',
-                ['view' => $this->viewService->prepareErrorView($grid)]
-            ));
+            return $autoGrid;
         }
+
+        $variables = $result->variables + ['grid' => $grid];
+        $variables['view'] ??= $this->viewService->prepareView($variables['grid']);
+        $autoGrid->setContext($variables);
+        $autoGrid->setTemplate(
+            $grid->definition->templates[$result->template]
+                ?? $this->configuration->findTemplate($result->template)
+                ?? $result->template
+        );
+
+        return $autoGrid;
     }
 
     private function getAction(string $code): ActionInterface

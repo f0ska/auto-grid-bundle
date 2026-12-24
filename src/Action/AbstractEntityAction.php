@@ -17,14 +17,22 @@ use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Query\RecordLoader;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * Action on one record that the request names.
  */
 abstract class AbstractEntityAction extends AbstractAction
 {
-    public function __construct(private readonly RecordLoader $recordLoader)
+    private RecordLoader $recordLoader;
+
+    /**
+     * @internal
+     */
+    #[Required]
+    public function setRecordLoader(RecordLoader $recordLoader): void
     {
+        $this->recordLoader = $recordLoader;
     }
 
     public function isIdRequired(): bool

@@ -14,6 +14,8 @@ namespace F0ska\AutoGridBundle\Definition;
 
 use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\FieldMapping;
+use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
+use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 
 /**
@@ -21,7 +23,6 @@ use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
  */
 final readonly class FieldDefinition
 {
-    use AttributeListTrait;
     use CopyTrait;
 
     /**
@@ -34,13 +35,12 @@ final readonly class FieldDefinition
      * @param FilterDefinition|null $filter Null if the field has no filter.
      * @param class-string|null $formType Null if the field has no form.
      * @param array<string, mixed> $formOptions
-     * @param list<PermissionRule> $permissions
+     * @param list<Permission> $permissions
      * @param bool $allowedByDefault Access when no permission rule applies.
      * @param string|null $viewService Service id of the view service, null to choose it by type.
      * @param string|null $viewTemplate Template of the value, null to choose it by type.
      * @param string|null $format Date or interval format.
      * @param string|null $dql Subquery that provides the value of a virtual field.
-     * @param list<object> $attributes Attributes of the application.
      * @param array<array-key, mixed> $customization Data of extension code.
      */
     public function __construct(
@@ -67,9 +67,8 @@ final readonly class FieldDefinition
         public int $truncate = 0,
         public ?string $valuePrefix = null,
         public ?string $valueSuffix = null,
-        public ColumnHtmlClasses $htmlClasses = new ColumnHtmlClasses(),
+        public ColumnHtmlClass $htmlClasses = new ColumnHtmlClass(),
         public ?string $dql = null,
-        public array $attributes = [],
         public array $customization = []
     ) {
         if ($kind === FieldKind::Association && $target === null) {

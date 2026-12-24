@@ -23,9 +23,4 @@ abstract class AbstractAction implements ActionInterface
     {
         return false;
     }
-
-    public function isNavigation(): bool
-    {
-        return false;
-    }
 }

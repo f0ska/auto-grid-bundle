@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Builder;
 
 use F0ska\AutoGridBundle\Access\GridAccess;
-use F0ska\AutoGridBundle\Definition\SelectableAction;
+use F0ska\AutoGridBundle\Attribute\Entity\ExportAction;
+use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use Symfony\Component\Form\ChoiceList\View\ChoiceView;
 
 /**
  * @internal
@@ -43,7 +43,7 @@ final class ChoiceBuilder
     }
 
     /**
-     * @param array<string, SelectableAction> $actions
+     * @param array<string, MassAction|ExportAction> $actions
      *
      * @return array<string, string>
      */
@@ -57,20 +57,5 @@ final class ChoiceBuilder
         }
 
         return $choices;
-    }
-
-    /**
-     * @param array<string|int, ChoiceView> $choices
-     * @return array<string, string>
-     */
-    public function buildChoicesFromChoices(array $choices): array
-    {
-        $result = [];
-        foreach ($choices as $choice) {
-            if (is_string($choice->label)) {
-                $result[$choice->label] = $choice->value;
-            }
-        }
-        return $result;
     }
 }

@@ -21,8 +21,6 @@ use F0ska\AutoGridBundle\Attribute\AttributeInterface;
  */
 final readonly class AttributeList
 {
-    private const string BUNDLE_NAMESPACE = 'F0ska\\AutoGridBundle\\Attribute\\';
-
     /**
      * @param list<AttributeInterface> $attributes
      */
@@ -58,17 +56,6 @@ final readonly class AttributeList
         return array_values(array_filter(
             $this->attributes,
             static fn(AttributeInterface $attribute): bool => $attribute instanceof $class
-        ));
-    }
-
-    /**
-     * @return list<AttributeInterface>
-     */
-    public function ofApplication(): array
-    {
-        return array_values(array_filter(
-            $this->attributes,
-            static fn(AttributeInterface $attribute): bool => !str_starts_with($attribute::class, self::BUNDLE_NAMESPACE)
         ));
     }
 

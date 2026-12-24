@@ -121,7 +121,6 @@ final class FilterGuesser
             $type,
             $options,
             array_values($attribute->additionalFields ?? []),
-            $attribute?->formType === null,
             $expandWhenRequired
         );
     }

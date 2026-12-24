@@ -24,7 +24,6 @@ final readonly class FilterDefinition
      * @param class-string $formType
      * @param array<string, mixed> $formOptions
      * @param list<string> $additionalFields Names of other fields compared with the same value.
-     * @param bool $isFormTypeGuessed Whether a form type of the grid may replace the type by its own choices.
      * @param bool $expandWhenRequired Whether a form that requires the value shows all choices at once.
      */
     public function __construct(
@@ -32,7 +31,6 @@ final readonly class FilterDefinition
         public string $formType,
         public array $formOptions = [],
         public array $additionalFields = [],
-        public bool $isFormTypeGuessed = false,
         public bool $expandWhenRequired = false
     ) {
     }

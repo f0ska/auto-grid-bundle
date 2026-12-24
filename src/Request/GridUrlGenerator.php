@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Request;
 
-use F0ska\AutoGridBundle\Definition\ActionRouteDefinition;
+use F0ska\AutoGridBundle\Attribute\Entity\ActionRoute;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Grid\GridState;
 use F0ska\AutoGridBundle\Service\ConfigurationService;
@@ -71,7 +71,7 @@ final class GridUrlGenerator
         ];
     }
 
-    private function generateActionRoute(GridContext $grid, ActionRouteDefinition $route, GridState $state): string
+    private function generateActionRoute(GridContext $grid, ActionRoute $route, GridState $state): string
     {
         $parameters = $state->has('id') ? ['id' => $state->get('id')] : [];
         foreach ($route->parameters as $name) {
@@ -81,6 +81,6 @@ final class GridUrlGenerator
             }
         }
 
-        return $this->router->generate($grid->route->prefix . $route->route, $parameters);
+        return $this->router->generate($grid->route->prefix . ($route->route ?? $route->action), $parameters);
     }
 }

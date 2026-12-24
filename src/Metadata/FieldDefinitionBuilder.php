@@ -36,11 +36,9 @@ use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Attribute\Permission\DisallowFieldsByDefault;
 use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\AssociationTarget;
-use F0ska\AutoGridBundle\Definition\ColumnHtmlClasses;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
-use F0ska\AutoGridBundle\Definition\PermissionRule;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 use F0ska\AutoGridBundle\Service\ConfigurationService;
 use ReflectionAttribute;
@@ -120,22 +118,6 @@ final class FieldDefinitionBuilder
         ksort($fields, SORT_STRING);
 
         return array_values($fields);
-    }
-
-    /**
-     * @return list<PermissionRule>
-     */
-    public function buildPermissions(AttributeList $attributes): array
-    {
-        return array_map(
-            static fn(Permission $permission): PermissionRule => new PermissionRule(
-                $permission->action === null ? null : u($permission->action)->snake()->toString(),
-                $permission->allow,
-                $permission->role,
-                $permission->gridId
-            ),
-            $attributes->all(Permission::class)
-        );
     }
 
     private function buildScalar(
@@ -300,24 +282,16 @@ final class FieldDefinitionBuilder
      */
     private function buildField(AttributeList $attributes, array $values): FieldDefinition
     {
-        $columnClass = $attributes->get(ColumnHtmlClass::class);
-
         return new FieldDefinition(...$values + [
             'label'       => $attributes->get(Label::class)->value ?? $this->guessFieldLabel($values['name']),
-            'permissions' => $this->buildPermissions($attributes),
+            'permissions' => $attributes->all(Permission::class),
             'viewService' => $attributes->get(ViewService::class)?->service,
             'viewTemplate' => $attributes->get(ViewTemplate::class)?->template,
             'truncate'    => ($attributes->get(GridTruncate::class)->value ?? 0)
                 ?: $this->configuration->getGridTextTruncate(),
             'valuePrefix' => $attributes->get(ValuePrefix::class)?->value,
             'valueSuffix' => $attributes->get(ValueSuffix::class)?->value,
-            'htmlClasses' => $columnClass === null ? new ColumnHtmlClasses() : new ColumnHtmlClasses(
-                $columnClass->columnClass,
-                $columnClass->headerClass,
-                $columnClass->valueClass,
-                $columnClass->override
-            ),
-            'attributes'  => $attributes->ofApplication(),
+            'htmlClasses' => $attributes->get(ColumnHtmlClass::class) ?? new ColumnHtmlClass(),
         ]);
     }
 
@@ -432,12 +406,12 @@ final class FieldDefinitionBuilder
     /**
      * Reads the rules of all fields of an associated entity, because a search may name a field without a grid field.
      *
-     * @return array<string, list<PermissionRule>>
+     * @return array<string, list<Permission>>
      */
     private function readTargetPermissions(ClassMetadata $target): array
     {
         return array_filter(array_map(
-            $this->buildPermissions(...),
+            static fn(AttributeList $attributes): array => $attributes->all(Permission::class),
             $this->attributeReader->readProperties($target->getReflectionClass(), Permission::class)
         ));
     }

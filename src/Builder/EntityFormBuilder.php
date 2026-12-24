@@ -52,18 +52,18 @@ final class EntityFormBuilder
         $builder->setMethod('POST');
         $builder->setAction($this->urlGenerator->generate($grid, $action));
 
-        $this->addFields($builder, $action, $grid, true);
+        $this->addFields($builder, $grid);
 
         return $builder->getForm();
     }
 
     public function buildDisplayForm(GridContext $grid): FormInterface
     {
-        $action = $grid->action;
-        $builder = $this->formFactory->createBuilder(
-            $this->getFormType($action, $grid),
-        );
-        $this->addFields($builder, $action, $grid, false);
+        $builder = $this->formFactory->createBuilder();
+        foreach ($grid->fields as $field) {
+            $this->addField($builder, $grid, $field);
+        }
+
         return $builder->getForm();
     }
 
@@ -139,41 +139,40 @@ final class EntityFormBuilder
         return $builder->getForm();
     }
 
-    private function addFields(
-        FormBuilderInterface $builder,
-        string $action,
-        GridContext $grid,
-        bool $isTrueForm
-    ): void {
+    private function addFields(FormBuilderInterface $builder, GridContext $grid): void
+    {
         foreach ($grid->fields as $field) {
-            if ($isTrueForm) {
-                if (!$this->access->isFieldGranted($grid, $field, $action) || $this->access->isFixed($grid, $field)) {
-                    // A form type of the application may have added the field.
-                    $builder->remove($field->name);
-                    continue;
-                }
-                if (
-                    !empty($field->associationMapping->mappedBy)
-                    || $field->kind === FieldKind::AssociatedSubfield
-                ) {
-                    continue;
-                }
-                if ($field->name === $grid->definition->identifier->property) {
-                    $builder->remove($field->name);
-                    continue;
-                }
+            if (
+                !$this->access->isFieldGranted($grid, $field, $grid->action)
+                || $this->access->isFixed($grid, $field)
+            ) {
+                // A form type of the application may have added the field.
+                $builder->remove($field->name);
+                continue;
             }
-            if (!$builder->has($field->name) && $this->access->isEditable($grid, $field)) {
-                $this->addField($builder, $field);
+            if (
+                !empty($field->associationMapping->mappedBy)
+                || $field->kind === FieldKind::AssociatedSubfield
+            ) {
+                continue;
+            }
+            if ($field->name === $grid->definition->identifier->property) {
+                $builder->remove($field->name);
+                continue;
+            }
+            if (!$builder->has($field->name)) {
+                $this->addField($builder, $grid, $field);
             }
         }
     }
 
-    private function addField(FormBuilderInterface $builder, FieldDefinition $field): void
+    private function addField(FormBuilderInterface $builder, GridContext $grid, FieldDefinition $field): void
     {
-        $options = $field->formOptions;
-        $options['label'] ??= $field->label;
-        $builder->add($field->name, $field->formType, $options);
+        if ($this->access->isEditable($grid, $field)) {
+            $options = $field->formOptions;
+            $options['label'] ??= $field->label;
+            $builder->add($field->name, $field->formType, $options);
+        }
     }
 
     private function getFormType(string $action, GridContext $grid): string

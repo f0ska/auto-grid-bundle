@@ -15,22 +15,14 @@ namespace F0ska\AutoGridBundle\Event;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Contracts\EventDispatcher\Event;
 
-/**
- * Event of a grid; the rest of the request uses the context that its listeners leave.
- */
 abstract class AbstractGridEvent extends Event
 {
-    public function __construct(private GridContext $grid)
+    public function __construct(protected GridContext $grid)
     {
     }
 
     public function getGrid(): GridContext
     {
         return $this->grid;
-    }
-
-    public function setGrid(GridContext $grid): void
-    {
-        $this->grid = $grid;
     }
 }

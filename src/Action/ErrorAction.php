@@ -29,14 +29,10 @@ final class ErrorAction extends AbstractAction
         return false;
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): ActionTemplate
     {
-        $grid = $this->events->dispatch(new ErrorEvent($grid), ErrorEvent::EVENT_NAME);
+        $this->events->dispatch(new ErrorEvent($grid), ErrorEvent::EVENT_NAME);
 
-        return ActionResult::template(
-            $grid,
-            'action.error',
-            ['view' => $this->viewService->prepareErrorView($grid)]
-        );
+        return new ActionTemplate('action.error', ['view' => $this->viewService->prepareErrorView($grid)]);
     }
 }

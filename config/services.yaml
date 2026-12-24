@@ -46,7 +46,6 @@ services:
     # A tagged service states its key, so that a service that decorates it takes over the key.
 
     F0ska\AutoGridBundle\Action\GridEventDispatcher: ~
-    F0ska\AutoGridBundle\Action\RecordFactory: ~
     F0ska\AutoGridBundle\Action\SaveRedirect: ~
 
     F0ska\AutoGridBundle\Action\GridAction:

@@ -13,31 +13,28 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Event\DeleteEvent;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Query\RecordLoader;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
-use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final class DeleteAction extends AbstractEntityAction
 {
     public function __construct(
-        RecordLoader $recordLoader,
         private readonly EntityManagerInterface $entityManager,
         private readonly GridEventDispatcher $events,
-        private readonly FormFacade $formFacade,
+        private readonly EntityFormBuilder $formBuilder,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
-        parent::__construct($recordLoader);
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $this->formFacade->buildDeleteActionForm($grid);
+        $form = $this->formBuilder->buildDeleteActionForm($grid);
         $form->handleRequest($this->requestStack->getCurrentRequest());
         if (!$form->isSubmitted() || !$form->isValid()) {
             throw new InvalidGridParameterException('Bad Request');
@@ -45,12 +42,12 @@ final class DeleteAction extends AbstractEntityAction
 
         $grid = $grid->with(state: $grid->state->with(['id' => $form->get('id')->getData()]));
         $entity = $this->loadEntity($grid);
-        $grid = $this->events->dispatch(new DeleteEvent($entity, $grid), DeleteEvent::EVENT_NAME);
+        $this->events->dispatch(new DeleteEvent($entity, $grid), DeleteEvent::EVENT_NAME);
 
         $this->entityManager->remove($entity);
         $this->entityManager->flush();
 
-        return ActionResult::response($grid, new RedirectResponse($this->urlGenerator->generate($grid, 'grid')));
+        return new RedirectResponse($this->urlGenerator->generate($grid, 'grid'));
     }
 
     /**

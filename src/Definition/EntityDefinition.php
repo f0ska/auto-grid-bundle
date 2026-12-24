@@ -12,6 +12,14 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Definition;
 
+use F0ska\AutoGridBundle\Attribute\Entity\ActionRoute;
+use F0ska\AutoGridBundle\Attribute\Entity\AdvancedFilter;
+use F0ska\AutoGridBundle\Attribute\Entity\ExportAction;
+use F0ska\AutoGridBundle\Attribute\Entity\HtmlClass;
+use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
+use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Attribute\Entity\Searchable;
+use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 
 /**
@@ -19,29 +27,30 @@ use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
  */
 final readonly class EntityDefinition
 {
-    use AttributeListTrait;
     use CopyTrait;
 
     /** @var array<string, FieldDefinition> By name, in display order. */
     public array $fields;
 
+    /** Null if there is no advanced filter or it is not enabled. */
+    public ?AdvancedFilter $advancedFilter;
+
     /**
      * @param class-string $entityClass
      * @param FieldDefinition[] $fields In display order.
      * @param array<string, string> $defaultOrder Directions by field name.
-     * @param list<PermissionRule> $permissions
+     * @param list<Permission> $permissions
      * @param bool $allowedByDefault Access when no permission rule applies.
-     * @param list<RowActionRule> $rowActionRules
+     * @param list<RowActionPermission> $rowActionPermissions
      * @param array<string, FieldsetDefinition> $fieldsets By code.
-     * @param array<string, SelectableAction> $massActions By code.
-     * @param array<string, SelectableAction> $exportActions By code.
+     * @param array<string, MassAction> $massActions By code.
+     * @param array<string, ExportAction> $exportActions By code.
      * @param array<string, ButtonDisplay> $buttons By action code.
-     * @param array<string, ActionRouteDefinition> $routes By action code.
+     * @param array<string, ActionRoute> $routes By action code.
      * @param array<string, class-string> $formTypes By action code.
      * @param string[]|null $formThemes Null to use the themes of the request or the configuration.
      * @param non-empty-list<int> $pageLimits The first one is the default.
      * @param array<string, string> $templates Template paths by template area.
-     * @param list<object> $attributes Attributes of the application.
      */
     public function __construct(
         public string $entityClass,
@@ -51,9 +60,9 @@ final readonly class EntityDefinition
         public array $defaultOrder = [],
         public array $permissions = [],
         public bool $allowedByDefault = true,
-        public array $rowActionRules = [],
-        public ?SearchDefinition $search = null,
-        public ?AdvancedFilterDefinition $advancedFilter = null,
+        public array $rowActionPermissions = [],
+        public ?Searchable $search = null,
+        ?AdvancedFilter $advancedFilter = null,
         public array $fieldsets = [],
         public array $massActions = [],
         public array $exportActions = [],
@@ -64,15 +73,15 @@ final readonly class EntityDefinition
         public array $pageLimits = [10],
         public ?string $redirectOnSubmit = null,
         public bool $hasCustomAction = false,
-        public HtmlClasses $htmlClasses = new HtmlClasses(),
-        public array $templates = [],
-        public array $attributes = []
+        public HtmlClass $htmlClasses = new HtmlClass(),
+        public array $templates = []
     ) {
         $fieldsByName = [];
         foreach ($fields as $field) {
             $fieldsByName[$field->name] = $field;
         }
         $this->fields = $fieldsByName;
+        $this->advancedFilter = $advancedFilter?->enabled ? $advancedFilter : null;
 
         $this->checkFieldReferences();
     }

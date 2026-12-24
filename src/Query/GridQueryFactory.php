@@ -21,6 +21,7 @@ use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Query\Filter\FilterConditionInterface;
+use F0ska\AutoGridBundle\Query\Search\DefaultSearch;
 use F0ska\AutoGridBundle\Query\Search\SearchInterface;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
@@ -204,7 +205,7 @@ final class GridQueryFactory
         }
 
         /** @var SearchInterface $service */
-        $service = $this->searchServices->get($search->service);
+        $service = $this->searchServices->get($search->service ?? DefaultSearch::class);
         $fields = $value['fields'] ?? $this->access->getSearchFields($grid);
 
         return [[static function (QueryBuilder $builder) use ($service, $value, $fields, $grid): string {

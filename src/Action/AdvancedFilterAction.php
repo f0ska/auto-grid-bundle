@@ -12,27 +12,27 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use F0ska\AutoGridBundle\Builder\FilterFormBuilder;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Form\FilterValueMapper;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
-use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 final class AdvancedFilterAction extends AbstractAction
 {
     public function __construct(
-        private readonly FormFacade $formFacade,
+        private readonly FilterFormBuilder $formBuilder,
         private readonly FilterValueMapper $valueMapper,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $this->formFacade->buildAdvancedFilterForm($grid) ?? throw new GridAccessDeniedException(
+        $form = $this->formBuilder->buildAdvancedFilterForm($grid) ?? throw new GridAccessDeniedException(
             'Not Allowed: advanced filter is not available'
         );
         $form->handleRequest($this->requestStack->getCurrentRequest());
@@ -44,9 +44,6 @@ final class AdvancedFilterAction extends AbstractAction
             }
         }
 
-        return ActionResult::response(
-            $grid,
-            new RedirectResponse($this->urlGenerator->generate($grid, 'grid', ['filter' => $filter]))
-        );
+        return new RedirectResponse($this->urlGenerator->generate($grid, 'grid', ['filter' => $filter]));
     }
 }

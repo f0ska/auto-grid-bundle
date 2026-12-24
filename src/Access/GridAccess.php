@@ -12,12 +12,13 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Access;
 
+use F0ska\AutoGridBundle\Attribute\Entity\ExportAction;
+use F0ska\AutoGridBundle\Attribute\Entity\MassAction;
+use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Definition\AssociationTarget;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
-use F0ska\AutoGridBundle\Definition\PermissionRule;
-use F0ska\AutoGridBundle\Definition\RowActionRule;
-use F0ska\AutoGridBundle\Definition\SelectableAction;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use LogicException;
 use Psr\Container\ContainerInterface;
@@ -74,7 +75,7 @@ final class GridAccess
     /**
      * Whether the user may choose a mass or export action.
      */
-    public function isSelectable(SelectableAction $action): bool
+    public function isSelectable(MassAction|ExportAction $action): bool
     {
         return $action->role === null || $this->decide(
             $action,
@@ -203,7 +204,7 @@ final class GridAccess
     /**
      * A field is usable in an operation when the user can read it, unless a rule names the operation.
      *
-     * @param list<PermissionRule> $rules
+     * @param list<Permission> $rules
      */
     private function isUsable(
         GridContext $grid,
@@ -215,7 +216,7 @@ final class GridAccess
     ): bool {
         $hasOwnRule = $operation !== null && array_any(
             $rules,
-            static fn(PermissionRule $rule): bool => $rule->action === $operation
+            static fn(Permission $rule): bool => $rule->action === $operation
                 && ($rule->gridId === null || $rule->gridId === $grid->id)
         );
         if ($hasOwnRule) {
@@ -227,7 +228,7 @@ final class GridAccess
     }
 
     /**
-     * @param list<PermissionRule> $rules
+     * @param list<Permission> $rules
      */
     private function resolveField(
         FieldDefinition|AssociationTarget $subject,
@@ -262,11 +263,11 @@ final class GridAccess
      */
     public function isRowGranted(GridContext $grid, string $action, object $entity): bool
     {
-        foreach ($grid->definition->rowActionRules as $rule) {
+        foreach ($grid->definition->rowActionPermissions as $rule) {
             if (
                 in_array($action, $rule->actions, true)
                 && $this->askVoters($rule, $rule->withContext ? new RowAction($action, $entity, $grid) : $entity)
-                    === $rule->denies
+                    === ($rule->effect === RowActionPermission::Deny)
             ) {
                 return false;
             }
@@ -275,7 +276,7 @@ final class GridAccess
         return true;
     }
 
-    private function askVoters(RowActionRule $rule, object $subject): bool
+    private function askVoters(RowActionPermission $rule, object $subject): bool
     {
         $decision = new AccessDecision();
         /** @var list<mixed> $arguments Symfony 7.4 names the third argument only in a comment of the interface. */
@@ -300,7 +301,7 @@ final class GridAccess
     /**
      * Applies the rules from the least to the most specific one.
      *
-     * @param list<PermissionRule> $rules
+     * @param list<Permission> $rules
      */
     private function resolve(array $rules, string $action, string $gridId, bool $allowedByDefault): bool
     {
@@ -323,13 +324,13 @@ final class GridAccess
     }
 
     /**
-     * @param list<PermissionRule> $rules
+     * @param list<Permission> $rules
      */
-    private function findRule(array $rules, ?string $action, ?string $gridId): ?PermissionRule
+    private function findRule(array $rules, ?string $action, ?string $gridId): ?Permission
     {
         return array_find(
             array_reverse($rules),
-            static fn(PermissionRule $rule): bool => $rule->action === $action && $rule->gridId === $gridId
+            static fn(Permission $rule): bool => $rule->action === $action && $rule->gridId === $gridId
         );
     }
 

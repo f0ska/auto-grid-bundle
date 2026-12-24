@@ -16,7 +16,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Exception\RenderException;
-use F0ska\AutoGridBundle\Exception\ViewServiceNotFoundException;
 use F0ska\AutoGridBundle\Grid\AutoGrid;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
@@ -80,9 +79,6 @@ final class Extension extends AbstractExtension
     {
         $grid = $context['grid'];
         $display = $this->fieldDisplay->get($grid)[$field->name];
-        if (!$this->viewServices->has($display['service'])) {
-            throw new ViewServiceNotFoundException(sprintf('View service "%s" not found.', $display['service']));
-        }
         /** @var ViewServiceInterface $service */
         $service = $this->viewServices->get($display['service']);
 
@@ -146,15 +142,15 @@ final class Extension extends AbstractExtension
     public function agColumnClass(FieldDefinition $field, string $area, string $defaultClass = ''): string
     {
         $classes = $field->htmlClasses;
-        $columnClass = $classes->column ?? '';
+        $columnClass = $classes->columnClass ?? '';
 
         if ($area === 'column') {
             return trim($columnClass);
         }
 
         $specificClass = match ($area) {
-            'header' => $classes->header ?? '',
-            'value' => $classes->value ?? '',
+            'header' => $classes->headerClass ?? '',
+            'value' => $classes->valueClass ?? '',
             default => throw new InvalidArgumentException(sprintf('Unknown column class area "%s".', $area)),
         };
 

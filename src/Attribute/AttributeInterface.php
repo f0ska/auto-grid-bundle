@@ -14,8 +14,6 @@ namespace F0ska\AutoGridBundle\Attribute;
 
 /**
  * Marks an attribute that a definition of a grid reads.
- *
- * Instances of application attributes are available from the entity and field definitions.
  */
 interface AttributeInterface
 {

@@ -15,37 +15,26 @@ namespace F0ska\AutoGridBundle\Action;
 use F0ska\AutoGridBundle\Event\EntityEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Service\FormProcessorService;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 final class CreateAction extends AbstractAction
 {
     public function __construct(
-        private readonly RecordFactory $recordFactory,
+        private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly FormProcessorService $formProcessor,
-        private readonly SaveRedirect $saveRedirect,
         private readonly GridEventDispatcher $events
     ) {
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): Response|ActionTemplate
     {
-        $entity = $this->recordFactory->create($grid);
-        $grid = $this->events->dispatch(new EntityEvent($entity, $grid), EntityEvent::CREATE_EVENT_NAME);
-        $result = $this->formProcessor->process($entity, $grid);
+        $entity = new ($grid->definition->entityClass)();
+        foreach ($grid->scope->context as $field => $value) {
+            $this->propertyAccessor->setValue($entity, $field, $value);
+        }
+        $this->events->dispatch(new EntityEvent($entity, $grid), EntityEvent::CREATE_EVENT_NAME);
 
-        return $result->success
-            ? ActionResult::response(
-                $result->grid,
-                $this->saveRedirect->create($result->grid, $entity, $result->form->getExtraData()['redirect'] ?? null)
-            )
-            : ActionResult::template(
-                $result->grid,
-                'action.form',
-                ['entity' => $entity, 'form' => $result->form->createView()]
-            );
-    }
-
-    public function isNavigation(): bool
-    {
-        return true;
+        return $this->formProcessor->process($entity, $grid);
     }
 }

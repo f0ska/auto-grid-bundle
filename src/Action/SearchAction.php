@@ -12,11 +12,11 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use F0ska\AutoGridBundle\Builder\SearchFormBuilder;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
-use F0ska\AutoGridBundle\Service\FormFacade;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,15 +25,15 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final class SearchAction extends AbstractAction
 {
     public function __construct(
-        private readonly FormFacade $formFacade,
+        private readonly SearchFormBuilder $formBuilder,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
     }
 
-    public function execute(GridContext $grid): ActionResult
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $this->formFacade->buildSearchForm($grid) ?? throw new GridAccessDeniedException(
+        $form = $this->formBuilder->buildSearchForm($grid) ?? throw new GridAccessDeniedException(
             'Not Allowed: search form is not available'
         );
         $form->handleRequest($this->requestStack->getCurrentRequest());
@@ -51,9 +51,9 @@ final class SearchAction extends AbstractAction
             $search['fields'] = array_values($form->get('fields')->getData());
         }
 
-        return ActionResult::response($grid, new RedirectResponse(
+        return new RedirectResponse(
             $this->urlGenerator->generate($grid, 'grid', ['search' => $search, 'page' => null])
-        ));
+        );
     }
 
     private function getFirstFormErrorMessage(FormInterface $form): string

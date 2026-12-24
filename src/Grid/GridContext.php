@@ -52,8 +52,6 @@ final readonly class GridContext
 
     /**
      * Returns a copy with other values, named as the constructor arguments.
-     *
-     * Fields and title are changed in the definition.
      */
     public function with(mixed ...$changes): self
     {
@@ -61,5 +59,13 @@ final readonly class GridContext
         unset($values['fields'], $values['title']);
 
         return new self(...[...$values, ...$changes]);
+    }
+
+    /**
+     * Returns a copy with other values of the definition, such as title and fields, named as its constructor arguments.
+     */
+    public function withDefinition(mixed ...$changes): self
+    {
+        return $this->with(definition: $this->definition->with(...$changes));
     }
 }
