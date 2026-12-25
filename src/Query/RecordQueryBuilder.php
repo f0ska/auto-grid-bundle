@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Query;
 
 use ArrayObject;
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query\Expr\Join;
@@ -193,6 +194,29 @@ final class RecordQueryBuilder extends QueryBuilder
         $alias = $isSubquery ? $this->createAlias() : $this->getRootAliases()[0];
 
         return $part->select($alias)->from($this->getRootEntities()[0], $alias);
+    }
+
+    /**
+     * Creates a builder with everything that a builder of Doctrine has; it can contain the DQL of this builder.
+     *
+     * @internal
+     */
+    public function createCopy(QueryBuilder $source): self
+    {
+        $copy = new self($source->getEntityManager());
+        $copy->names = $this->names;
+        foreach (array_filter($source->getDQLParts()) as $name => $part) {
+            match ($name) {
+                'distinct' => $copy->distinct(),
+                'join' => $copy->add($name, $part),
+                default => array_map(
+                    static fn(string|object $item): self => $copy->add($name, $item, is_array($part)),
+                    is_array($part) ? $part : [$part]
+                ),
+            };
+        }
+
+        return $copy->setParameters(new ArrayCollection($source->getParameters()->toArray()));
     }
 
     /**

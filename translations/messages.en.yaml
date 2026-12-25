@@ -22,6 +22,13 @@ f0ska:
             edit: "Modify entry"
             view: "View entry"
             select_all: "Select All"
+        association_search:
+            loading: "Searching…"
+            empty: "No matches"
+            more: "Only the first results are shown. Type more to narrow the search."
+            error: "The search failed. Please try again."
+            clear: "Clear"
+            remove: "Remove"
         choice:
             yes: "Yes"
             no: "No"

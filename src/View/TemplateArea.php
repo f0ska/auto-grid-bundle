@@ -34,6 +34,9 @@ final class TemplateArea
     public const FIELDSET_VIEW = 'fieldset.view';
     public const FIELDSET_FORM = 'fieldset.form';
 
+    // Form Templates
+    public const FORM_ASSOCIATION_SEARCH = 'form.association_search';
+
     // Grid Templates
     public const GRID_ADVANCED_FILTER = 'grid.advanced_filter';
     public const GRID_ADVANCED_FILTER_FIELDS = 'grid.advanced_filter_fields';

@@ -42,28 +42,35 @@ final class EntityFormBuilder
     {
         $builder = $this->forms->createBuilder($grid, $grid->action, 'form', $entity);
         foreach ($grid->fields as $field) {
-            if (
-                !$this->access->isFieldGranted($grid, $field, $grid->action)
-                || $this->access->isFixed($grid, $field)
-            ) {
+            if (!$this->isAllowed($grid, $field) || $field->name === $grid->definition->identifier->property) {
                 // A form type of the application may have added the field.
                 $builder->remove($field->name);
                 continue;
             }
-            if (
-                !empty($field->associationMapping->mappedBy)
-                || $field->kind === FieldKind::AssociatedSubfield
-            ) {
-                continue;
-            }
-            if ($field->name === $grid->definition->identifier->property) {
-                $builder->remove($field->name);
-                continue;
-            }
-            if ($field->editable && !$builder->has($field->name)) {
-                $this->addField($builder, $field);
+            if ($this->isEditable($field) && !$builder->has($field->name)) {
+                $this->forms->addField($builder, $grid, $field, $grid->action, $field->formType, $field->formOptions);
             }
         }
+
+        return $builder->getForm();
+    }
+
+    /**
+     * Builds the form of the action of the grid with one association in search mode, whose choices match the term.
+     *
+     * Returns null if the user may not use the form or the field.
+     */
+    public function buildSearchForm(GridContext $grid, FieldDefinition $field, string $term): ?FormInterface
+    {
+        if (
+            !$this->access->isGranted($grid, $grid->action)
+            || !$this->isAllowed($grid, $field)
+            || !$this->isEditable($field)
+        ) {
+            return null;
+        }
+        $builder = $this->forms->createFieldBuilder();
+        $this->forms->addField($builder, $grid, $field, $grid->action, $field->formType, $field->formOptions, $term);
 
         return $builder->getForm();
     }
@@ -96,9 +103,16 @@ final class EntityFormBuilder
             ->getForm();
     }
 
-    private function addField(FormBuilderInterface $builder, FieldDefinition $field): void
+    private function isAllowed(GridContext $grid, FieldDefinition $field): bool
     {
-        $builder->add($field->name, $field->formType, $field->formOptions + ['label' => $field->label]);
+        return $this->access->isFieldGranted($grid, $field, $grid->action) && !$this->access->isFixed($grid, $field);
+    }
+
+    private function isEditable(FieldDefinition $field): bool
+    {
+        return $field->editable
+            && empty($field->associationMapping->mappedBy)
+            && $field->kind !== FieldKind::AssociatedSubfield;
     }
 
     /**

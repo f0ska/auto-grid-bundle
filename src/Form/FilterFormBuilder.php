@@ -44,7 +44,7 @@ final class FilterFormBuilder
         foreach (array_diff_key($grid->fields, [$field->name => true]) as $other) {
             $builder->remove($other->name);
         }
-        $this->addFilterField($builder, $field, true);
+        $this->addFilterField($builder, $grid, $field, 'filter');
 
         return $this->showFilter($builder->getForm(), $grid);
     }
@@ -61,13 +61,35 @@ final class FilterFormBuilder
         $builder = $this->forms->createBuilder($grid, 'advanced_filter', 'filter');
         foreach ($grid->fields as $field) {
             if ($this->access->isFilterable($grid, $field, 'advanced_filter')) {
-                $this->addFilterField($builder, $field, false);
+                $this->addFilterField($builder, $grid, $field, 'advanced_filter');
                 continue;
             }
             $builder->remove($field->name);
         }
 
         return $this->showFilter($builder->getForm(), $grid);
+    }
+
+    /**
+     * Builds a filter form with one association in search mode, whose choices match the term.
+     *
+     * Returns null if the user may not use the filter or the field.
+     *
+     * @param string $action "filter" or "advanced_filter".
+     */
+    public function buildSearchForm(
+        GridContext $grid,
+        FieldDefinition $field,
+        string $action,
+        string $term
+    ): ?FormInterface {
+        if (!$this->access->isFilterable($grid, $field, $action)) {
+            return null;
+        }
+        $builder = $this->forms->createFieldBuilder();
+        $this->addFilterField($builder, $grid, $field, $action, $term);
+
+        return $builder->getForm();
     }
 
     public static function getPrefix(FieldDefinition $field): string
@@ -90,13 +112,20 @@ final class FilterFormBuilder
         return $form;
     }
 
-    private function addFilterField(FormBuilderInterface $builder, FieldDefinition $field, bool $required): void
-    {
+    private function addFilterField(
+        FormBuilderInterface $builder,
+        GridContext $grid,
+        FieldDefinition $field,
+        string $action,
+        ?string $term = null
+    ): void {
         $filter = $field->filter;
         if ($filter === null || $builder->has($field->name)) {
             return;
         }
-        $options = $filter->formOptions + ['label' => $field->label];
+        $options = $filter->formOptions;
+        // The form of one field has no use without a value.
+        $required = $action === 'filter';
         if ($filter->expandWhenRequired) {
             $options['expanded'] = $required;
         }
@@ -104,6 +133,7 @@ final class FilterFormBuilder
             $options['entry_options'] = ($options['entry_options'] ?? []) + ['required' => $required];
             $options += ['required' => false];
         }
-        $builder->add($field->name, $filter->formType, $options + ['required' => $required]);
+        $options += ['required' => $required];
+        $this->forms->addField($builder, $grid, $field, $action, $filter->formType, $options, $term);
     }
 }

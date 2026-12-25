@@ -22,6 +22,13 @@ f0ska:
             edit: "修改条目"
             view: "查看条目"
             select_all: "全选"
+        association_search:
+            loading: "正在搜索…"
+            empty: "没有匹配项"
+            more: "仅显示前面的结果。请输入更多内容以缩小搜索范围。"
+            error: "搜索失败，请重试。"
+            clear: "清除"
+            remove: "移除"
         choice:
             yes: "是"
             no: "否"

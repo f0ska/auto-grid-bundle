@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\FieldMapping;
 use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 use F0ska\AutoGridBundle\Attribute\EntityField\AssociatedField;
+use F0ska\AutoGridBundle\Attribute\EntityField\AssociationSearch;
 use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
 use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\Attribute\EntityField\FormOptions;
@@ -290,6 +291,7 @@ final class FieldDefinitionBuilder
     {
         return new FieldDefinition(...$values + [
             'label'       => $attributes->get(Label::class)->value ?? $this->guessFieldLabel($values['name']),
+            'associationSearch' => $attributes->get(AssociationSearch::class),
             'permissions' => $attributes->all(Permission::class),
             'viewService' => $attributes->get(ViewService::class)?->service,
             'viewTemplate' => $attributes->get(ViewTemplate::class)?->template,

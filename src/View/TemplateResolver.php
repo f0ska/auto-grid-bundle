@@ -14,6 +14,7 @@ namespace F0ska\AutoGridBundle\View;
 
 use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -60,13 +61,19 @@ final class TemplateResolver
     }
 
     /**
-     * @return string[]
+     * @return string[] A block of a later theme replaces the same block of an earlier one.
      */
     public function getFormThemes(EntityDefinition $definition): array
     {
-        return $definition->formThemes
+        $themes = $definition->formThemes
             ?? $this->readRouteValue('_autogrid_form_themes')
             ?? $this->configuration->getFormThemes();
+        $hasSearch = array_any(
+            $definition->fields,
+            static fn(FieldDefinition $field): bool => $field->associationSearch !== null
+        );
+
+        return $hasSearch ? [$this->get(TemplateArea::FORM_ASSOCIATION_SEARCH, $definition), ...$themes] : $themes;
     }
 
     private function readRouteValue(string $name): mixed

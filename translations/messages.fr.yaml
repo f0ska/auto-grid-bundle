@@ -22,6 +22,13 @@ f0ska:
             edit: "Modifier l'entrée"
             view: "Voir l'entrée"
             select_all: "Tout sélectionner"
+        association_search:
+            loading: "Recherche en cours…"
+            empty: "Aucun résultat"
+            more: "Seuls les premiers résultats sont affichés. Saisissez plus de texte pour affiner la recherche."
+            error: "La recherche a échoué. Veuillez réessayer."
+            clear: "Effacer"
+            remove: "Retirer"
         choice:
             yes: "Oui"
             no: "Non"

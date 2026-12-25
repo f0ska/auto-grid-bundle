@@ -14,6 +14,7 @@ namespace F0ska\AutoGridBundle\Definition;
 
 use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\FieldMapping;
+use F0ska\AutoGridBundle\Attribute\EntityField\AssociationSearch;
 use F0ska\AutoGridBundle\Attribute\EntityField\ColumnHtmlClass;
 use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
@@ -33,6 +34,7 @@ final readonly class FieldDefinition
      * @param bool $toMany Whether a record can have several values because of a to-many association.
      * @param AssociationTarget|null $target Set for an association only.
      * @param FilterDefinition|null $filter Null if the field has no filter.
+     * @param AssociationSearch|null $associationSearch Null if a form shows the list of all associated records.
      * @param class-string|null $formType Null if the field has no form.
      * @param array<string, mixed> $formOptions
      * @param list<Permission> $permissions
@@ -55,6 +57,7 @@ final readonly class FieldDefinition
         public ?AssociationMapping $associationMapping = null,
         public ?AssociationTarget $target = null,
         public ?FilterDefinition $filter = null,
+        public ?AssociationSearch $associationSearch = null,
         public bool $sortable = false,
         public bool $editable = false,
         public ?string $formType = null,
@@ -91,6 +94,12 @@ final readonly class FieldDefinition
                 'it cannot be filtered, because "%s" has a composite key or an identifier with an SQL conversion.',
                 $target->entityClass
             ));
+        }
+        if ($associationSearch !== null && $target?->identifier === null) {
+            $this->fail('AssociationSearch needs an association whose target has a supported single identifier.');
+        }
+        if ($associationSearch !== null && !in_array($associationSearch->field, $target->fields ?? [], true)) {
+            $this->fail(sprintf('AssociationSearch names an unknown field "%s".', $associationSearch->field));
         }
     }
 

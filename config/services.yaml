@@ -8,6 +8,7 @@ services:
         resource: '../src/{Access,Factory,Form,Metadata,Request,View}/*'
         exclude:
             - '../src/Access/RowAction.php'
+            - '../src/Form/AssociationChoiceLoader.php'
             - '../src/Metadata/AttributeList.php'
             - '../src/Request/GridRequest.php'
             - '../src/Request/*Parameter.php'
@@ -65,6 +66,8 @@ services:
         tags: [ { name: autogrid.action, key: advanced_filter } ]
     F0ska\AutoGridBundle\Action\SearchAction:
         tags: [ { name: autogrid.action, key: search } ]
+    F0ska\AutoGridBundle\Action\AssociationSearchAction:
+        tags: [ { name: autogrid.action, key: association_search } ]
     F0ska\AutoGridBundle\Action\MassAction:
         tags: [ { name: autogrid.action, key: mass } ]
     F0ska\AutoGridBundle\Action\ExportAction:
