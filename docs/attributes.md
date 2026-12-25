@@ -248,6 +248,35 @@ class Article
 ```
 
 The arguments are `table`, `thead`, `tbody`, `tfoot`, `theadBtn`, `tbodyBtn`, `tfootBtn`, `theadLink`, `theadLinkActive`, `theadBtnActive`, and for the columns of buttons and check boxes `actionColumn`, `actionColumnHeader`, `actionColumnValue`, `massActionColumn`, `massActionColumnHeader`, `massActionColumnValue`.
+
+A table that is wider than its container scrolls sideways, and the buttons at its end can be out of view. These classes keep the column of buttons in view. The classes of a column replace those of the theme, so the example repeats them.
+
+```php
+// Bootstrap 5
+#[HtmlClass(
+    actionColumnHeader: 'position-sticky end-0 z-1 text-end text-nowrap align-middle',
+    actionColumnValue: 'position-sticky end-0 text-end text-nowrap pt-0 pb-0 align-middle',
+)]
+class Article
+{
+    // ...
+}
+```
+
+```php
+// Tailwind CSS 4
+#[HtmlClass(
+    actionColumnHeader: 'md:sticky md:right-0 bg-zinc-50 py-2 pr-4 pl-3 text-right align-middle whitespace-nowrap',
+    actionColumnValue: 'md:sticky md:right-0 bg-white [tr:hover>&]:bg-zinc-50 py-1 pr-4 pl-3 text-right align-middle whitespace-nowrap',
+)]
+class Article
+{
+    // ...
+}
+```
+
+- The column covers a large part of a phone screen if its buttons have texts. The Tailwind example is sticky only from the `md` width on. Bootstrap has no such class, so use one of your own there.
+- The column needs an opaque background. If your rows have colors of their own, give the column the same ones.
 </details>
 
 <details>
