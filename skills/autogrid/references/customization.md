@@ -52,6 +52,8 @@ class Article { /* Keep the existing Doctrine mapping and fields. */ }
 {% endblock %}
 ```
 
+- The link of the example leads to an action that shows a page with a form.
+- Action that changes data at once -> use a POST form with a CSRF token instead of a link, as in "An Action Without a Page" in `docs/customization.md` of the installed package.
 - Extend `view.theme ~ '/...'` in a `Template` override, not `ag_template()` of the same area.
 - Templates receive `grid` (`GridContext`) and `view` (`GridView`) besides `rows`, `entity` and `form`.
 - Use `ag_id(grid, entity)` instead of a property for identifiers.
@@ -115,3 +117,4 @@ final class CustomizeArchive
 - Listener of `ExportEvent` -> write a file and call `setRedirectUrl()`.
 - `MassEvent::getIds()` has only records in the scope whose row rules allow the action.
 - Throw `F0ska\AutoGridBundle\Exception\GridUserMessageException` to show a message instead of the grid.
+- Error pages of a grid have the HTTP status 200 -> check their text in tests, not the status.

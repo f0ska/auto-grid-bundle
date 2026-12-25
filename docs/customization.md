@@ -439,6 +439,8 @@ throw new GridUserMessageException('The archive is closed today.');
 
 Any other exception that extends `F0ska\AutoGridBundle\Exception\GridException` is shown in the same way. All other exceptions are errors of the application.
 
+The error page is a part of your page, so the HTTP status stays 200, also for a missing record or a refused action.
+
 ### Refused Deletion
 
 If the database refuses to delete a record because a foreign key of another record refers to it, the grid shows its error page with a translated message, and all records stay unchanged. `DeleteEvent` was dispatched before that. Doctrine has closed the entity manager then, so an `ErrorEvent` listener and the rest of the controller can read records in this request, but cannot save any.
@@ -648,6 +650,68 @@ class Article
 - `GridUrlGenerator::generate($grid, $action, $parameters)` does the same as `ag_url()` in Twig.
 - Add [`#[HasCustomAction]`](./attributes.md) if the grid has no other row buttons.
 - A button can also lead to a route of your application, see [`#[ActionRoute]`](./attributes.md): `ag_granted()` and `ag_url()` work with its code without an action class.
+
+### An Action Without a Page
+
+A link must not change data, because browsers and Turbo can open it in advance. A button that acts at once is a form with a CSRF token in the same block of the row template:
+
+```twig
+{% if ag_granted(grid, 'unpublish', entity) %}
+    <form class="d-inline" method="post" action="{{ ag_url(grid, 'unpublish', {id: ag_id(grid, entity)}) }}" data-turbo="false">
+        <input type="hidden" name="_token" value="{{ csrf_token('unpublish-article') }}">
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Unpublish</button>
+    </form>
+{% endif %}
+```
+
+The action accepts only this form:
+
+```php
+namespace App\AutoGrid;
+
+use App\Entity\Article;
+use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Action\AbstractEntityAction;
+use F0ska\AutoGridBundle\Exception\GridUserMessageException;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+
+#[AsTaggedItem(index: 'unpublish')]
+final class UnpublishAction extends AbstractEntityAction
+{
+    public function __construct(
+        private readonly RequestStack $requestStack,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly GridUrlGenerator $urlGenerator
+    ) {
+    }
+
+    public function execute(GridContext $grid): RedirectResponse
+    {
+        $article = $this->loadEntity($grid);
+        assert($article instanceof Article);
+
+        $request = $this->requestStack->getCurrentRequest();
+        $token = new CsrfToken('unpublish-article', $request?->request->getString('_token'));
+        if (!$request?->isMethod('POST') || !$this->csrfTokenManager->isTokenValid($token)) {
+            throw new GridUserMessageException('Please use the button in the list.');
+        }
+
+        $article->setStatus('draft');
+        $this->entityManager->flush();
+
+        return new RedirectResponse($this->urlGenerator->generate($grid, 'grid'));
+    }
+}
+```
+
+`data-turbo="false"` lets the browser send the form without Turbo, as the forms of the bundle do.
 
 ## Action Parameters
 
