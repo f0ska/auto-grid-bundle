@@ -14,14 +14,16 @@ namespace F0ska\AutoGridBundle\Factory;
 
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;
-use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Definition\FilterDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Metadata\FormGuesser;
 use F0ska\AutoGridBundle\Query\Filter\AssociationCondition;
 use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\InCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
 use F0ska\AutoGridBundle\Request\StateNormalizer;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 
 /**
  * Checks that the fields named in the state of a grid support their use and that the user may use them.
@@ -41,7 +43,8 @@ final class StateValidator
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GridAccess $access,
-        private readonly StateNormalizer $normalizer
+        private readonly StateNormalizer $normalizer,
+        private readonly FormGuesser $formGuesser
     ) {
     }
 
@@ -65,7 +68,7 @@ final class StateValidator
             ) {
                 $this->fail('field "%s" is not filterable', $name);
             }
-            if (is_array($value) && !$this->acceptsList($field)) {
+            if (is_array($value) && !$this->acceptsList($field->filter)) {
                 $this->fail('invalid filter value for field "%s"', $name);
             }
             $identifier = $grid->definition->findIdentifier($field);
@@ -129,10 +132,11 @@ final class StateValidator
             && ($this->normalizer->normalize($parameter, $initial, $grid)[$field] ?? null) === $value;
     }
 
-    private function acceptsList(FieldDefinition $field): bool
+    private function acceptsList(FilterDefinition $filter): bool
     {
-        return in_array($field->filter?->condition, [RangeCondition::class, InCondition::class], true)
-            || !empty($field->filter?->formOptions['multiple']);
+        return in_array($filter->condition, [RangeCondition::class, InCondition::class], true)
+            || !empty($filter->formOptions['multiple'])
+            || $this->formGuesser->isFormType($filter->formType, CollectionType::class);
     }
 
     private function fail(string $reason, string ...$arguments): never

@@ -271,7 +271,7 @@ private ?DateTimeImmutable $publishedAt = null;
 ```
 
 - `$path` is the DQL path of the field, such as `article.publishedAt`.
-- `$value` comes from the URL. It is a text, or an array for a field with several values, and it can be something that is not among the choices.
+- `$value` comes from the URL. It is a text, or an array if the form type is `CollectionType` or has the option `multiple`. A changed address can also contain a text instead of an array, an array without some of its keys, or a value that is not among the choices, so check it.
 - `null` restricts nothing.
 - The condition is called once more for each of the `additionalFields`.
 
@@ -394,7 +394,7 @@ All event classes are in `F0ska\AutoGridBundle\Event\` and have `getGrid()`, whi
 | `f0ska.autogrid.export_action` | `ExportEvent::EVENT_NAME` | When an export is submitted | `getCode()`, `getQueryBuilder()`, `setRedirectUrl()` |
 | `f0ska.autogrid.error.show` | `ErrorEvent::EVENT_NAME` | Before the error page | `getGrid()->message` |
 
-Every event is also dispatched with the grid id at the end of its name, such as `f0ska.autogrid.entity.save.articles`. `MassEvent` and `ExportEvent` are dispatched with the code of the action as well, such as `f0ska.autogrid.mass_action.publish`.
+Every event is also dispatched with the grid id at the end of its name, such as `f0ska.autogrid.entity.save.articles`. `MassEvent` and `ExportEvent` are dispatched with the code of the action as well, such as `f0ska.autogrid.mass_action.publish`. Both endings share one place in the name, so do not give a grid an id that is also the code of a mass action or an export: its listener would then run for every such action of that grid.
 
 ```php
 namespace App\EventListener;
@@ -645,7 +645,7 @@ class Article
 {% endblock %}
 ```
 
-- `loadEntity()` loads the record of the request inside the scope of the grid and checks the rules for the action. A record that the user may not use becomes an error page.
+- `loadEntity()` loads the record of the request inside the scope of the grid and checks the rules for the action. A record that the user may not use becomes an error page. If you load a record in another way, such as with a repository, your action must make these checks itself.
 - `#[Permission('publish', role: 'ROLE_EDITOR')]` works as for a bundled action.
 - `execute()` returns a `Response`, or an `ActionTemplate` with the path of a template or an [area](./templates.md#areas) such as `action.form`. The template receives `grid`, `view` and your variables.
 - An action that does not work on one record extends `AbstractAction`.
