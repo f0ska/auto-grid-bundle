@@ -91,6 +91,8 @@ final class FilterGuesser
 
         // Whether a value is required depends on the form that contains the filter.
         unset($formOptions['required']);
+        // A filter saves nothing, so it does not write like the field.
+        unset($formOptions['setter']);
         if ($mapping === null) {
             // They apply to a value that is saved, such as the guessed one of a required association.
             unset($formOptions['constraints']);

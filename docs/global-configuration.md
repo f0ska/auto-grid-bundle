@@ -108,7 +108,7 @@ Notes:
 
 - A template path that starts with `@` is used as it is. Any other path is looked up inside the theme, so `grid/search.html.twig` is `@F0skaAutoGrid/bootstrap_5/grid/search.html.twig` in the default theme.
 - `pagination_limits`: the first number is the default page size.
-- `relation_label_candidates`: the first property that an associated entity has is its label. See [labels of associations](./fields.md#labels).
+- `relation_label_candidates`: the label of an associated entity is its first field whose name contains one of these words, tried in this order. See [labels of associations](./fields.md#labels).
 
 ## Route Defaults
 

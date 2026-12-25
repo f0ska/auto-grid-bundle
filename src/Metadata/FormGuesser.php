@@ -20,11 +20,13 @@ use Doctrine\ORM\Mapping\FieldMapping;
 use Doctrine\ORM\Mapping\JoinColumnMapping;
 use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
+use InvalidArgumentException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Bridge\Doctrine\Types\AbstractUidType;
 use Symfony\Bridge\Doctrine\Types\DatePointType;
 use Symfony\Bridge\Doctrine\Types\DayPointType;
 use Symfony\Bridge\Doctrine\Types\TimePointType;
+use Symfony\Component\Form\Extension\Core\DataAccessor\PropertyPathAccessor;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -33,12 +35,17 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TimeType;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormRegistryInterface;
 use Symfony\Component\Form\Guess\Guess;
 use Symfony\Component\Form\Guess\TypeGuess;
+use Symfony\Component\OptionsResolver\Debug\OptionsResolverIntrospector;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
+use Throwable;
+use TypeError;
 
 /**
  * Chooses the form of a field with the type guessers of Symfony; options of the developer win over every guess.
@@ -72,6 +79,7 @@ final class FormGuesser
         private readonly FormRegistryInterface $formRegistry,
         private readonly BundleConfiguration $configuration,
         private readonly EntityManagerInterface $entityManager,
+        private readonly PropertyAccessorInterface $propertyAccessor,
         private readonly array $ownFormTypes
     ) {
     }
@@ -106,7 +114,7 @@ final class FormGuesser
 
         return [
             $type,
-            $this->addRequired($class, $mapping->fieldName, (bool) $mapping->nullable, $options, $mapping->type),
+            $this->addRequired($class, $mapping->fieldName, $type, (bool) $mapping->nullable, $options, $mapping->type),
         ];
     }
 
@@ -124,28 +132,33 @@ final class FormGuesser
         array $options
     ): array {
         $entityOptions = ['class' => $mapping->targetEntity, 'multiple' => $mapping->isToMany()];
-        if ($type !== null) {
-            return [
-                $type,
-                $this->isFormType($type, EntityType::class) ? $options + $entityOptions : $options,
-            ];
+        $guesser = $this->formRegistry->getTypeGuesser();
+        $isTypeGuessed = $type === null;
+        if ($type === null) {
+            $guess = $guesser?->guessType($class, $mapping->fieldName);
+            $type = $guess?->getType() ?? EntityType::class;
+            $options += $guess?->getOptions() ?? $entityOptions;
+        } elseif ($this->isFormType($type, EntityType::class)) {
+            $options += $entityOptions;
         }
 
-        $guesser = $this->formRegistry->getTypeGuesser();
-        $guess = $guesser?->guessType($class, $mapping->fieldName);
-        $type = $guess?->getType() ?? EntityType::class;
-        $options += $guess?->getOptions() ?? $entityOptions;
         if ($mapping->isToOneOwningSide()) {
             $nullable = array_all(
                 $mapping->joinColumns,
                 static fn(JoinColumnMapping $column): bool => $column->nullable !== false
             );
+            if (!$isTypeGuessed && $nullable && !($options['required'] ?? false)) {
+                return [$type, $options];
+            }
             if (!$nullable && count($mapping->joinColumns) > 1) {
                 // The guesser of Symfony reads only a single join column.
                 $options += ['required' => true];
             }
 
-            return [$type, $this->addRequired($class, $mapping->fieldName, $nullable, $options)];
+            return [$type, $this->addRequired($class, $mapping->fieldName, $type, $nullable, $options)];
+        }
+        if (!$isTypeGuessed) {
+            return [$type, $options];
         }
         $required = $guesser?->guessRequired($class, $mapping->fieldName);
         if ($required !== null) {
@@ -268,6 +281,7 @@ final class FormGuesser
 
     /**
      * @param class-string $class
+     * @param class-string $type
      * @param array<string, mixed> $options
      *
      * @return array<string, mixed>
@@ -275,6 +289,7 @@ final class FormGuesser
     private function addRequired(
         string $class,
         string $property,
+        string $type,
         bool $nullable,
         array $options,
         ?string $doctrineType = null
@@ -288,13 +303,49 @@ final class FormGuesser
         ];
 
         if ($doctrineType === Types::BOOLEAN) {
-            return $nullable ? $options : $this->addConstraint($options, new NotNull());
+            return $nullable
+                ? $options
+                : $this->addSetter($type, $this->addConstraint($options, new NotNull()));
         }
         if ($options['required'] && ($isSetByDeveloper || !$nullable)) {
-            return $this->addConstraint($options, new NotBlank());
+            return $this->addSetter($type, $this->addConstraint($options, new NotBlank()));
         }
 
         return $options;
+    }
+
+    /**
+     * Lets the constraint report a missing value that the record refuses, because Symfony writes before it validates.
+     *
+     * @param class-string $type
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private function addSetter(string $type, array $options): array
+    {
+        $resolver = $this->formRegistry->getType($type)->getOptionsResolver();
+        if ((new OptionsResolverIntrospector($resolver))->getDefault('setter') !== null) {
+            return $options;
+        }
+        $accessor = new PropertyPathAccessor($this->propertyAccessor);
+
+        return $options + [
+            'setter' => static function (
+                object|array &$record,
+                mixed $value,
+                FormInterface $form
+            ) use ($accessor): void {
+                try {
+                    $accessor->setValue($record, $value, $form);
+                } catch (Throwable $exception) {
+                    $isRefusal = $exception instanceof TypeError || $exception instanceof InvalidArgumentException;
+                    if ($value !== null || !$isRefusal) {
+                        throw $exception;
+                    }
+                }
+            },
+        ];
     }
 
     /**

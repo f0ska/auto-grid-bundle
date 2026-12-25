@@ -20,6 +20,7 @@ use F0ska\AutoGridBundle\Action\StateValidator;
 use F0ska\AutoGridBundle\Event\CustomizeEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\GridActionNotFoundException;
+use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
 use F0ska\AutoGridBundle\Exception\GridException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\AutoGrid;
@@ -62,7 +63,29 @@ final class GridLifecycle
     public function run(GridContext $grid, Request $request): AutoGrid
     {
         try {
-            $gridRequest = $this->chooseRequest($grid, $request);
+            $received = $this->requestParser->parse($request);
+        } catch (InvalidGridParameterException $exception) {
+            return $this->createErrorPage($grid, $exception);
+        }
+        if ($received?->gridId === $grid->id) {
+            return $this->runRequest($grid, $received);
+        }
+
+        $initial = new GridRequest($grid->id, $grid->action, $grid->initialParameters);
+        $restored = $received === null ? null : $this->navigation->restore($grid->id);
+
+        return $restored === null
+            ? $this->runRequest($grid, $initial)
+            : $this->runRequest($grid, $restored, $initial);
+    }
+
+    /**
+     * @param GridRequest|null $fallback Request to run if the record of the first one does not exist.
+     */
+    private function runRequest(GridContext $grid, GridRequest $gridRequest, ?GridRequest $fallback = null): AutoGrid
+    {
+        $original = $grid;
+        try {
             $grid = $grid->with(action: $gridRequest->action);
             $grid = $grid->with(state: $this->stateNormalizer->createState($gridRequest->parameters, $grid));
 
@@ -80,24 +103,19 @@ final class GridLifecycle
 
             return $autoGrid;
         } catch (GridException $exception) {
-            $grid = $grid->with(message: $exception->getMessage());
+            if ($fallback !== null && $exception instanceof GridEntityNotFoundException) {
+                return $this->runRequest($original, $fallback);
+            }
 
-            return $this->createResult($grid, $this->getAction('error')->execute($grid));
+            return $this->createErrorPage($grid, $exception);
         }
     }
 
-    /**
-     * @throws InvalidGridParameterException if the request is malformed
-     */
-    private function chooseRequest(GridContext $grid, Request $request): GridRequest
+    private function createErrorPage(GridContext $grid, GridException $exception): AutoGrid
     {
-        $gridRequest = $this->requestParser->parse($request);
-        if ($gridRequest?->gridId === $grid->id) {
-            return $gridRequest;
-        }
+        $grid = $grid->with(message: $exception->getMessage());
 
-        return ($gridRequest === null ? null : $this->navigation->restore($grid->id))
-            ?? new GridRequest($grid->id, $grid->action, $grid->initialParameters);
+        return $this->createResult($grid, $this->getAction('error')->execute($grid));
     }
 
     /**

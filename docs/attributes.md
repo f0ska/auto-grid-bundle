@@ -107,7 +107,7 @@ class Article
 
 | Argument | Meaning |
 | :--- | :--- |
-| `buttonAction` | Action code: `create`, `view`, `edit` or `delete` |
+| `buttonAction` | Action code: `view`, `edit` or `delete` |
 | `displayOnGrid`, `displayOnCreate`, `displayOnEdit`, `displayOnView` | `true` or `false`; the [configuration](./global-configuration.md) decides if left out |
 </details>
 

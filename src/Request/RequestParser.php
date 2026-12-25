@@ -72,6 +72,12 @@ final class RequestParser
     private function read(Request $request, string $name): mixed
     {
         // InputBag::get() answers an array with an exception.
-        return ($request->query->all()[$name] ?? null) ?: $request->attributes->get($name) ?: null;
+        foreach ([$request->query->all()[$name] ?? null, $request->attributes->get($name)] as $value) {
+            if (!empty($value) || $value === '0') {
+                return $value;
+            }
+        }
+
+        return null;
     }
 }

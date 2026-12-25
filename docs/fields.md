@@ -21,7 +21,8 @@ A grid takes its fields from the Doctrine mapping of the entity. This page descr
 - The bundled search compares texts and fails on an association. Name a field of it, such as `author.name`.
 - Only the owning side of an association can be edited. Doctrine does not save the inverse side.
 - An own field of the type `binary` or `blob` is only shown. It can be edited, sorted and filtered if you give it a [`#[FormType]`](./attributes.md).
-- An attribute that asks for something with "no" fails with an error that names the entity and the field.
+- `#[Searchable]`, `additionalFields` and the `direction` of `#[Sortable]` fail with an error that names the entity and the field if they ask for something with "no". So does an `#[AssociatedField]` that asks for a filter on a field of a to-many association.
+- `#[Sortable]` without a `direction` on a field that cannot be sorted, and `#[Filterable]` on a virtual field, have no effect.
 - For a filter or a search on a field of a to-many association, write a [filter condition](./customization.md#filter-conditions) or a [search service](./customization.md#search-services) of your own.
 
 ### Defaults
@@ -60,6 +61,8 @@ A grid of such an entity is an error. An association with such an entity can be 
 
 A `binary` key needs Doctrine DBAL 4.
 
+A record whose string key starts with `~` cannot be chosen in the [full list](#full-list) of a filter. [Association search](#association-search) can find it.
+
 Do not write `entity.id` in your templates: `ag_id(grid, entity)` gives the identifier of any entity as it is used in URLs and forms.
 
 ## Associations
@@ -69,8 +72,8 @@ Do not write `entity.id` in your templates: `ag_id(grid, entity)` gives the iden
 An associated record is shown by a label, the same one in cells, pages, filters and forms:
 
 1. `choice_label` of `#[FormOptions]`, a property or a callback;
-2. otherwise the first existing property of `form.relation_label_candidates` in the [configuration](./global-configuration.md), such as `title` or `name`;
-3. otherwise `__toString()`.
+2. otherwise the first mapped field whose name contains a word of `form.relation_label_candidates` in the [configuration](./global-configuration.md), such as `title` or `fullName` for the words `title` and `name`; the words are tried in their order, and upper and lower case are equal;
+3. otherwise the identifier.
 
 ```php
 #[ORM\ManyToOne]
@@ -130,7 +133,8 @@ private ?Author $author = null;
 - The name is a field of the associated entity itself, not a path.
 - The field is searched in every form of the grid: the filters and the form of a record.
 - **A filter respects the scope of the grid**: it offers only records that a record in the scope refers to. The form of a record offers all records that the options of the field allow.
-- The server checks a submitted value against the same records.
+- In the form of a record, the server checks a submitted value against the same records.
+- The value of a filter is a part of the URL and is not checked against the offered records: every valid identifier is accepted. The grid still shows only records of its scope.
 - At most 20 records are shown, and a note tells the user to refine the term if there are more.
 - It works in the route of the grid and needs no controller of its own, but the controller must return [`getResponse()`](./installation.md#first-grid).
 - [Publish the assets](./installation.md#published-asset) of the bundle.

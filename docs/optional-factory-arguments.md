@@ -191,7 +191,7 @@ final class BlogController extends AbstractController
 {% endblock %}
 ```
 
-A request addresses one grid by its id, and only that grid runs the requested action. The other grids show the page on which the user left them. A response, such as a redirect or the JSON of an association search, reaches the browser only if the controller returns it; `ag_render()` of a grid that holds a response is an error.
+A request addresses one grid by its id, and only that grid runs the requested action. The other grids show the page on which the user left them. If the record of such a page does not exist any more, the grid shows its initial page; a URL that itself names a missing record still shows an error. A response, such as a redirect or the JSON of an association search, reaches the browser only if the controller returns it; `ag_render()` of a grid that holds a response is an error.
 
 ---
 

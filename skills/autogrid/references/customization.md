@@ -11,16 +11,22 @@ f0ska_auto_grid:
 ```
 
 - The default is `@F0skaAutoGrid/bootstrap_5` with `bootstrap_5_layout.html.twig`.
-- Tailwind CSS 4 must scan the theme: add `@source "../../vendor/f0ska/auto-grid-bundle/templates/tailwind";` to the application's style sheet, with a path relative to it, and scan the directories with classes in attributes.
-- Route defaults `_autogrid_theme` and `_autogrid_form_themes` override the global theme and form themes.
-- Quote YAML values beginning with `@`; use a single `@` for a Twig namespace in bundle configuration.
+- Tailwind CSS 4 -> add `@source "../../vendor/f0ska/auto-grid-bundle/templates/tailwind";` to the application's style sheet.
+- The path of `@source` is relative to the style sheet.
+- Tailwind CSS 4 -> also add a `@source` for each directory whose PHP attributes contain CSS classes.
+- Route default `_autogrid_theme` overrides the global theme.
+- Route default `_autogrid_form_themes` overrides the global form themes.
+- Quote YAML values beginning with `@`.
+- Use a single `@` for a Twig namespace in bundle configuration.
 - A theme such as `autogrid` is a complete directory in the application's `templates/`.
 
 ## Templates
 
-- Configuration template paths beginning with `@` are used as they are; other paths are appended to the selected theme, so `grid/search.html.twig` becomes `@F0skaAutoGrid/bootstrap_5/grid/search.html.twig` under the default theme.
-- Override bundled files under `templates/bundles/F0skaAutoGridBundle/`, preserving their relative paths, such as `bootstrap_5/grid/search.html.twig`.
-- Entity `Template` attributes use complete template paths; their paths are not prefixed with the theme.
+- A configured template path beginning with `@` is used as it is.
+- Any other configured template path is appended to the selected theme: `grid/search.html.twig` -> `@F0skaAutoGrid/bootstrap_5/grid/search.html.twig` under the default theme.
+- Override bundled files under `templates/bundles/F0skaAutoGridBundle/`.
+- Preserve the relative path of an overridden file, such as `bootstrap_5/grid/search.html.twig`.
+- Use complete template paths in entity `Template` attributes; the theme is not prepended.
 
 ```php
 use F0ska\AutoGridBundle\Attribute\Entity\Template;
@@ -43,13 +49,17 @@ class Article { /* Keep the existing Doctrine mapping and fields. */ }
 {% endblock %}
 ```
 
-- Extend `view.theme ~ '/...'` in a `Template` override; `ag_template()` of the same area returns the override itself.
-- Templates receive `grid` (`GridContext`) and `view` (`GridView`) besides `rows`, `entity` and `form`; use `ag_id(grid, entity)` instead of a property for identifiers.
-- For a property template, import `F0ska\AutoGridBundle\Attribute\EntityField\ViewTemplate` and use `#[ViewTemplate('admin/article/_title.html.twig')]`; it receives `value`, `display`, and `labels`/`values` for choices and associations.
+- Extend `view.theme ~ '/...'` in a `Template` override, not `ag_template()` of the same area.
+- Templates receive `grid` (`GridContext`) and `view` (`GridView`) besides `rows`, `entity` and `form`.
+- Use `ag_id(grid, entity)` instead of a property for identifiers.
+- Property template -> use `#[ViewTemplate('admin/article/_title.html.twig')]` from `F0ska\AutoGridBundle\Attribute\EntityField\ViewTemplate`.
+- A property template receives `value` and `display`.
+- A property template of a choice or an association also receives `labels` and `values`.
 
 ## Extension services
 
-- Implement the installed interface before registering its service; Symfony autoconfiguration adds the listed tags when enabled.
+- Implement the installed interface before registering its service.
+- Symfony autoconfiguration adds the listed tags when enabled.
 
 | Purpose | Interface under `F0ska\AutoGridBundle\` | Service tag |
 | --- | --- | --- |
@@ -60,15 +70,24 @@ class Article { /* Keep the existing Doctrine mapping and fields. */ }
 | Action parameter | `Request\ActionParameterInterface` | `autogrid.action.parameter` |
 
 - An action and an action parameter need a code: `#[AsTaggedItem(index: 'publish')]` or the tag attribute `key`.
-- Select custom filter conditions with `EntityField\Filterable(condition: MyCondition::class)`, search services with `Entity\Searchable(fields: ['title'], service: MySearch::class)` and field renderers with `EntityField\ViewService(MyViewService::class)`; attribute namespaces are relative to `F0ska\AutoGridBundle\Attribute\`.
-- In conditions and search services use `$builder->resolvePath()`, `bind()`, `like()` and `createAlias()` of `Query\RecordQueryBuilder`, never fixed aliases or parameter names; change nothing but the builder.
-- An order of a search service precedes the order of the grid and uses only fields of the entity and to-one paths of `resolvePath()`.
-- Actions return a `Response` or an `Action\ActionTemplate`; build URLs with `Request\GridUrlGenerator::generate($grid, $action, $parameters)`.
+- The attribute namespaces below are relative to `F0ska\AutoGridBundle\Attribute\`.
+- Select a custom filter condition with `EntityField\Filterable(condition: MyCondition::class)`.
+- Select a search service with `Entity\Searchable(fields: ['title'], service: MySearch::class)`.
+- Select a field renderer with `EntityField\ViewService(MyViewService::class)`.
+- In conditions and search services use `$builder->resolvePath()`, `bind()`, `like()` and `createAlias()` of `Query\RecordQueryBuilder`, never fixed aliases or parameter names.
+- In conditions and search services change nothing but the builder.
+- An order of a search service precedes the order of the grid.
+- Order in a search service only by fields of the entity and to-one paths of `resolvePath()`.
+- Return a `Response` or an `Action\ActionTemplate` from an action.
+- Build URLs with `Request\GridUrlGenerator::generate($grid, $action, $parameters)`.
 
 ## Events
 
-- Event classes are in `F0ska\AutoGridBundle\Event\`; append `.{gridId}`, or for `MassEvent` and `ExportEvent` also `.{code}`, to the event name to select one grid or action.
-- Only `CustomizeEvent` can change the grid; `getGrid()` of the other events is read-only.
+- Event classes are in `F0ska\AutoGridBundle\Event\`.
+- Listener of one grid -> append `.{gridId}` to the event name.
+- Listener of one action of `MassEvent` or `ExportEvent` -> append `.{code}` to the event name.
+- Change the grid only in a listener of `CustomizeEvent`.
+- `getGrid()` of the other events is read-only.
 
 ```php
 namespace App\EventListener;
@@ -86,7 +105,10 @@ final class CustomizeArchive
 }
 ```
 
-- Put a fixed data restriction into the factory's `context` or `queryExpression`. A `CustomizeEvent` listener that restricts data only for the action `grid` leaves exports, filter forms, association search and mass actions unrestricted.
-- `ExportEvent::getQueryBuilder()` selects the records of the present filter, search and order on all pages, or the whole scope with `ExportAction(full: true)`; write a file and call `setRedirectUrl()`.
+- Put a fixed data restriction into the factory's `context` or `queryExpression`.
+- A `CustomizeEvent` listener that restricts data only for the action `grid` leaves exports, filter forms, association search and mass actions unrestricted.
+- `ExportEvent::getQueryBuilder()` selects the records of the present filter, search and order on all pages.
+- `ExportAction(full: true)` -> `ExportEvent::getQueryBuilder()` selects the whole scope.
+- Listener of `ExportEvent` -> write a file and call `setRedirectUrl()`.
 - `MassEvent::getIds()` has only records in the scope whose row rules allow the action.
 - Throw `F0ska\AutoGridBundle\Exception\GridUserMessageException` to show a message instead of the grid.
