@@ -16,8 +16,10 @@ use ArrayObject;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\Query\Parameter;
+use Doctrine\ORM\Query\SqlWalker;
 use Doctrine\ORM\QueryBuilder;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 
@@ -53,6 +55,16 @@ final class RecordQueryBuilder extends QueryBuilder
         parent::__construct($entityManager);
         $this->names = new ArrayObject();
         $this->aliases = new ArrayObject();
+    }
+
+    /**
+     * Returns a query that toIterable() accepts although a filter joins a to-many association inside its subquery.
+     *
+     * Without the hint Doctrine refuses each to-many join. It still refuses one whose entities are selected.
+     */
+    public function getQuery(): Query
+    {
+        return parent::getQuery()->setHint(SqlWalker::HINT_DISTINCT, true);
     }
 
     /**

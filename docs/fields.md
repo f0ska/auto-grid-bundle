@@ -61,6 +61,8 @@ A grid of such an entity is an error. An association with such an entity can be 
 
 A record whose string key starts with `~` cannot be chosen in the [full list](#full-list) of a filter. [Association search](#association-search) can find it.
 
+A key without `#[ORM\GeneratedValue]` is not in the form of a new record either. Set it in a listener of [`SaveEvent`](./customization.md#events) or in the constructor of the entity.
+
 Do not write `entity.id` in your templates: `ag_id(grid, entity)` gives the identifier of any entity as it is used in URLs and forms.
 
 ## Associations
@@ -114,6 +116,43 @@ final class ActiveAuthors
         return $repository->createQueryBuilder('active_author')
             ->andWhere('active_author.active = true')
             ->orderBy('active_author.name');
+    }
+}
+```
+
+A record whose author is not active any more would lose the author when it is edited. If the list must also contain the present choice, make it depend on the record in a [`CustomizeEvent`](./customization.md#events):
+
+```php
+namespace App\EventListener;
+
+use App\Entity\Article;
+use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use F0ska\AutoGridBundle\Event\CustomizeEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+#[AsEventListener(event: CustomizeEvent::EVENT_NAME . '.articles')]
+final class OfferActiveAuthors
+{
+    public function __invoke(CustomizeEvent $event): void
+    {
+        $grid = $event->getGrid();
+        if ($grid->action !== 'create' && $grid->action !== 'edit') {
+            return;
+        }
+
+        $id = $grid->state->get('id');
+        $authors = static fn(EntityRepository $repository): QueryBuilder => $repository
+            ->createQueryBuilder('choice')
+            ->where('choice.active = true')
+            ->orWhere('choice.id IN (SELECT IDENTITY(a.author) FROM ' . Article::class . ' a WHERE a.id = :id)')
+            ->setParameter('id', $id)
+            ->orderBy('choice.name');
+
+        $field = $grid->definition->fields['author'];
+        $event->setGrid($grid->with(definition: $grid->definition->withField(
+            $field->with(formOptions: ['query_builder' => $authors] + $field->formOptions)
+        )));
     }
 }
 ```

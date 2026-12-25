@@ -26,6 +26,7 @@ $grid = $factory->create(Article::class, gridId: 'articles');
 - The id is used as it is in URLs, form names, the session, `#[Permission(gridId: ...)]` and event names.
 - Without the argument the id is generated from the route, the entity class and the number of the grid on the page. It stays the same between requests, but give the grid an id of its own if you refer to it anywhere.
 - Two grids of one page must not share an id.
+- The session keeps the page, the order and the filters of a grid by its id. A grid that belongs to a record, such as the comments of an article, needs an id for each record: `gridId: 'comments-' . $article->getId()`. Otherwise the page of the comments of one article can appear with another article.
 
 ## queryExpression and queryParameters
 

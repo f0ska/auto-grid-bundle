@@ -548,7 +548,9 @@ final class ArticleExportController extends AbstractController
 }
 ```
 
-The query selects the entities of the grid and what its order needs. Extend it with `addSelect()`; `select()` would remove what the order needs. Without `setRedirectUrl()` the browser returns to the list, which suits an export that a queue creates later.
+`file()` needs the package `symfony/mime` to find the type of the file: `composer require symfony/mime`.
+
+The query selects the entities of the grid and what its order needs. Extend it with `addSelect()`; `select()` would remove what the order needs. `toIterable()` cannot be used if you select a to-many association. Without `setRedirectUrl()` the browser returns to the list, which suits an export that a queue creates later.
 
 ## Custom Actions
 

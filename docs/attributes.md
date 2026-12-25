@@ -145,6 +145,7 @@ class Article
 ```
 
 - `route` is the action code if left out. `parameters` names the parameters that the route receives from [`routeParameters`](./optional-factory-arguments.md#routeprefix-and-routeparameters) or from the current route; `id` is always passed.
+- The identifier of a record has the name `id` here, whatever the name of the property is. Write the route as `/articles/{id}`; another name, such as `{number}`, does not receive it.
 - The action can also have a code of your own, for example for a button in a [row template](./customization.md#custom-actions).
 - Your route must check the access itself. The delete button sends a `POST` request with the form `delete-{gridId}`, whose field `id` has the identifier.
 </details>
