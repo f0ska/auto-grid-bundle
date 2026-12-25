@@ -34,7 +34,7 @@ final class AdvancedFilterAction extends AbstractAction
     public function execute(GridContext $grid): RedirectResponse
     {
         $form = $this->formBuilder->buildAdvancedFilterForm($grid) ?? throw new GridAccessDeniedException(
-            'Not Allowed: advanced filter is not available'
+            'The advanced filter is not available.'
         );
         $form->handleRequest($this->requestStack->getCurrentRequest());
 

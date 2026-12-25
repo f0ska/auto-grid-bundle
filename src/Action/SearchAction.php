@@ -37,7 +37,7 @@ final class SearchAction extends AbstractAction
     public function execute(GridContext $grid): RedirectResponse
     {
         $form = $this->formBuilder->buildSearchForm($grid) ?? throw new GridAccessDeniedException(
-            'Not Allowed: search form is not available'
+            'The search is not available.'
         );
         $form->handleRequest($this->requestStack->getCurrentRequest());
 

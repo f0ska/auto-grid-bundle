@@ -52,7 +52,7 @@ final class MassAction extends AbstractAction
         );
         if ($ids === []) {
             throw new GridAccessDeniedException(
-                'Not Allowed: the action is not available for any of the selected records'
+                'The action is not available for any of the selected records.'
             );
         }
         $event = new MassEvent($code, $ids, $grid);
