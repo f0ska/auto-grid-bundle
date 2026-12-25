@@ -29,6 +29,9 @@ Set both in the [configuration](./global-configuration.md), or for one route:
 
 [Installation](./installation.md#tailwind-css) describes the CSS that each theme needs.
 
+- A grid takes the width of its parent. A parent that takes its width from its content, such as a flex item that does not grow, needs a width or `flex-grow`; otherwise the table is only as wide as the title of the grid.
+- Bootstrap scrolls smoothly, and Turbo interrupts that when a link leads to a grid, so the page can stop in the middle of the table. With Turbo, add `:root { scroll-behavior: auto; }` to your CSS.
+
 ## Template of a Value
 
 ```php

@@ -45,6 +45,7 @@
                                     {% if not view.isEmbedded %}
                                         <a class="{{ ui.icon_button() }} {{ grid.definition.htmlClasses.tfootBtn|default(ui.quiet()) }}"
                                            href="#{{ grid.containerId }}"
+                                           data-turbo="false"
                                         >{{ ag_icons.arrow_up() }}</a>
                                     {% endif %}
                                 </div>
