@@ -167,7 +167,9 @@ class Article
 | :--- | :--- | :--- |
 | `enabled` | `true` | |
 | `display` | `'modal'` | `'modal'` opens a dialog, `'inline'` shows the form above the list |
-| `collapsed` | `true` | Whether the inline form is closed until the user opens it |
+| `collapsed` | `true` | Whether the inline form is closed until the user opens it, also after it was sent |
+
+The closed inline form shows the number of active filters and a link that resets them.
 </details>
 
 <details>

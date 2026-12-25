@@ -139,7 +139,7 @@ final class GridViewFactory
             searchForm: $this->searchFormBuilder->buildSearchForm($grid)?->createView(),
             advancedFilterForm: $advancedFilterForm,
             advancedFilterDisplay: $display,
-            isAdvancedFilterOpen: $isFiltered || !($definition->advancedFilter->collapsed ?? true)
+            isAdvancedFilterOpen: !($definition->advancedFilter->collapsed ?? true)
         );
     }
 

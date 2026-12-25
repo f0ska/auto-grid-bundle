@@ -33,7 +33,7 @@ final readonly class GridView
      * @param bool $hasActionColumn Whether the grid has a column for buttons.
      * @param FormView|null $massForm Null, as every form, if it is not available.
      * @param string $advancedFilterDisplay "modal" or "inline".
-     * @param bool $isAdvancedFilterOpen Whether the inline filter shows its fields.
+     * @param bool $isAdvancedFilterOpen Whether the inline filter shows its fields before the user opens it.
      */
     public function __construct(
         public string $theme,

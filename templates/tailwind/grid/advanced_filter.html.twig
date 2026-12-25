@@ -3,12 +3,14 @@
 {% if view.advancedFilterForm %}
     {% if view.advancedFilterDisplay == 'inline' %}
         {% block autogrid_grid_advanced_filter_inline %}
-            <details class="group/filter ml-auto rounded-xl open:w-full open:bg-white open:shadow-xs open:ring-1 open:ring-zinc-950/10" {% if view.isAdvancedFilterOpen %}open{% endif %}>
-                <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium text-zinc-600 select-none group-open/filter:rounded-b-none group-open/filter:border-b group-open/filter:border-zinc-200 group-open/filter:px-4 group-open/filter:py-3 group-open/filter:text-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-600 [&::-webkit-details-marker]:hidden">
+            <details class="group/filter peer/filter ml-auto rounded-xl open:w-full open:bg-white open:shadow-xs open:ring-1 open:ring-zinc-950/10" {% if view.isAdvancedFilterOpen %}open{% endif %}>
+                <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium {{ grid.state.has('filter') ? 'text-indigo-600' : 'text-zinc-600' }} select-none group-open/filter:rounded-b-none group-open/filter:border-b group-open/filter:border-zinc-200 group-open/filter:px-4 group-open/filter:py-3 group-open/filter:text-zinc-900 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-600 [&::-webkit-details-marker]:hidden">
                     <span class="{{ grid.state.has('filter') ? 'text-indigo-600' : 'text-zinc-500' }}">
                         {{- grid.state.has('filter') ? ag_icons.filter_active() : ag_icons.filter() -}}
                     </span>
                     {{ 'f0ska.autogrid.button.advanced_filter'|trans }}
+                    {%- if grid.state.has('filter') %} ({{ grid.state.get('filter')|length }}){% endif %}
+
                     <span class="ml-auto text-zinc-500 group-open/filter:rotate-180">{{ ag_icons.chevron_down() }}</span>
                 </summary>
                 <div class="p-4">
@@ -35,6 +37,17 @@
                     </div>
                 </div>
             </details>
+            {% if grid.state.has('filter') %}
+                {# The open form has a button for this. #}
+                <a class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium text-zinc-600 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-600 peer-open/filter:hidden"
+                   href="{{ ag_url(grid, 'grid', {'filter': null}) }}"
+                   title="{{ 'f0ska.autogrid.button.filter_reset'|trans }}"
+                   aria-label="{{ 'f0ska.autogrid.button.filter_reset'|trans }}"
+                >
+                    {{ ag_icons.filter_reset() }}
+                    <span>{{ 'f0ska.autogrid.button.reset'|trans }}</span>
+                </a>
+            {% endif %}
         {% endblock %}
     {% else %}
         {% block autogrid_grid_advanced_filter_modal %}
