@@ -15,7 +15,7 @@ Version 3.0 has a new structure. Entities with attributes, `AutoGridFactory::cre
 
 - PHP 8.4 or newer
 - Symfony 7.4 LTS or 8.x
-- Doctrine ORM 3
+- Doctrine ORM 3 and DBAL 4
 
 ## Themes
 

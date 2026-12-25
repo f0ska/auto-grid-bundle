@@ -59,8 +59,6 @@ Not supported are:
 
 A grid of such an entity is an error. An association with such an entity can be shown and edited, but not filtered.
 
-A `binary` key needs Doctrine DBAL 4.
-
 A record whose string key starts with `~` cannot be chosen in the [full list](#full-list) of a filter. [Association search](#association-search) can find it.
 
 Do not write `entity.id` in your templates: `ag_id(grid, entity)` gives the identifier of any entity as it is used in URLs and forms.

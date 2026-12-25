@@ -58,7 +58,7 @@ The page needs the CSS and JavaScript of its theme, see [Installation](./docs/in
 
 *   **PHP 8.4+**
 *   **Symfony 7.4 LTS or 8.x**
-*   **Doctrine ORM 3**
+*   **Doctrine ORM 3 and DBAL 4**
 *   Entities with a single identifier of any name and type, such as an integer, a string or a UUID. See [supported identifiers](./docs/fields.md#supported-identifiers).
 
 Coming from version 2? Read [Migration to 3.0](./docs/migration.md).
