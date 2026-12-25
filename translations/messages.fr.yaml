@@ -29,6 +29,8 @@ f0ska:
             error: "La recherche a échoué. Veuillez réessayer."
             clear: "Effacer"
             remove: "Retirer"
+        error:
+            record_in_use: "Cette entrée ne peut pas être supprimée, car d'autres entrées l'utilisent."
         choice:
             yes: "Oui"
             no: "Non"

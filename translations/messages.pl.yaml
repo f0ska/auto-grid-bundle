@@ -29,6 +29,8 @@ f0ska:
             error: "Wyszukiwanie nie powiodło się. Spróbuj ponownie."
             clear: "Wyczyść"
             remove: "Usuń"
+        error:
+            record_in_use: "Nie można usunąć tego wpisu, ponieważ używają go inne wpisy."
         choice:
             yes: "Tak"
             no: "Nie"

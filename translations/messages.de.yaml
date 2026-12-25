@@ -29,6 +29,8 @@ f0ska:
             error: "Die Suche ist fehlgeschlagen. Bitte versuchen Sie es erneut."
             clear: "Leeren"
             remove: "Entfernen"
+        error:
+            record_in_use: "Dieser Eintrag kann nicht gelöscht werden, weil andere Einträge ihn verwenden."
         choice:
             yes: "Ja"
             no: "Nein"

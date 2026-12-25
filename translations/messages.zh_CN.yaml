@@ -29,6 +29,8 @@ f0ska:
             error: "搜索失败，请重试。"
             clear: "清除"
             remove: "移除"
+        error:
+            record_in_use: "无法删除此条目，因为其他条目正在使用它。"
         choice:
             yes: "是"
             no: "否"

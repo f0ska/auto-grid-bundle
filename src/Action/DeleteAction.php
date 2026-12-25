@@ -12,14 +12,17 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Event\DeleteEvent;
+use F0ska\AutoGridBundle\Exception\GridUserMessageException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @internal
@@ -31,7 +34,8 @@ final class DeleteAction extends AbstractEntityAction
         private readonly GridEventDispatcher $events,
         private readonly EntityFormBuilder $formBuilder,
         private readonly RequestStack $requestStack,
-        private readonly GridUrlGenerator $urlGenerator
+        private readonly GridUrlGenerator $urlGenerator,
+        private readonly TranslatorInterface $translator
     ) {
     }
 
@@ -48,7 +52,15 @@ final class DeleteAction extends AbstractEntityAction
         $this->events->dispatch(new DeleteEvent($entity, $grid), DeleteEvent::EVENT_NAME);
 
         $this->entityManager->remove($entity);
-        $this->entityManager->flush();
+        try {
+            $this->entityManager->flush();
+        } catch (ForeignKeyConstraintViolationException $exception) {
+            // The entity manager is closed now; the page with the error only reads.
+            throw new GridUserMessageException(
+                $this->translator->trans('f0ska.autogrid.error.record_in_use'),
+                previous: $exception
+            );
+        }
 
         return new RedirectResponse($this->urlGenerator->generate($grid, 'grid'));
     }

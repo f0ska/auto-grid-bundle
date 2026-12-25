@@ -29,6 +29,8 @@ f0ska:
             error: "A pesquisa falhou. Tente novamente."
             clear: "Limpar"
             remove: "Remover"
+        error:
+            record_in_use: "Esta entrada não pode ser excluída porque outras entradas a utilizam."
         choice:
             yes: "Sim"
             no: "Não"

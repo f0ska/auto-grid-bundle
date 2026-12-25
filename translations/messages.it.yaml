@@ -29,6 +29,8 @@ f0ska:
             error: "La ricerca non è riuscita. Riprova."
             clear: "Cancella"
             remove: "Rimuovi"
+        error:
+            record_in_use: "Questa voce non può essere eliminata perché è utilizzata da altre voci."
         choice:
             yes: "Sì"
             no: "No"

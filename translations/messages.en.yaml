@@ -29,6 +29,8 @@ f0ska:
             error: "The search failed. Please try again."
             clear: "Clear"
             remove: "Remove"
+        error:
+            record_in_use: "This record cannot be deleted because other records use it."
         choice:
             yes: "Yes"
             no: "No"

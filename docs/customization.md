@@ -439,6 +439,10 @@ throw new GridUserMessageException('The archive is closed today.');
 
 Any other exception that extends `F0ska\AutoGridBundle\Exception\GridException` is shown in the same way. All other exceptions are errors of the application.
 
+### Refused Deletion
+
+If the database refuses to delete a record because a foreign key of another record refers to it, the grid shows its error page with a translated message, and all records stay unchanged. `DeleteEvent` was dispatched before that. Doctrine has closed the entity manager then, so an `ErrorEvent` listener and the rest of the controller can read records in this request, but cannot save any.
+
 ## Mass Actions
 
 ```php

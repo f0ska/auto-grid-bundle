@@ -29,6 +29,8 @@ f0ska:
             error: "La búsqueda ha fallado. Inténtelo de nuevo."
             clear: "Borrar"
             remove: "Quitar"
+        error:
+            record_in_use: "Esta entrada no se puede eliminar porque otras entradas la utilizan."
         choice:
             yes: "Sí"
             no: "No"
