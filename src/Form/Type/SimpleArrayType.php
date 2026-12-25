@@ -18,6 +18,9 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\PropertyAccess\Exception\InvalidArgumentException;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
  * Edits a list of texts, one per line.
@@ -26,6 +29,10 @@ use Symfony\Component\Form\FormView;
  */
 final class SimpleArrayType extends AbstractType
 {
+    public function __construct(private readonly PropertyAccessorInterface $propertyAccessor)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->addModelTransformer(new CallbackTransformer(
@@ -41,6 +48,24 @@ final class SimpleArrayType extends AbstractType
     public function finishView(FormView $view, FormInterface $form, array $options): void
     {
         $view->vars['attr'] += ['rows' => 5];
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefault('setter', $this->write(...));
+    }
+
+    /**
+     * Writes the list into the record; an empty one is null, or an empty array if the property does not accept null.
+     */
+    private function write(object|array &$record, ?array $value, FormInterface $form): void
+    {
+        $path = (string) $form->getPropertyPath();
+        try {
+            $this->propertyAccessor->setValue($record, $path, $value);
+        } catch (InvalidArgumentException) {
+            $this->propertyAccessor->setValue($record, $path, $value ?? []);
+        }
     }
 
     public function getParent(): string

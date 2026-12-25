@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Request;
 
 use F0ska\AutoGridBundle\Attribute\Entity\ActionRoute;
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Grid\GridState;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -25,7 +25,7 @@ final class GridUrlGenerator
 {
     public function __construct(
         private readonly UrlGeneratorInterface $router,
-        private readonly ConfigurationService $configuration,
+        private readonly BundleConfiguration $configuration,
         private readonly PayloadEncoder $encoder,
         private readonly StateNormalizer $normalizer
     ) {

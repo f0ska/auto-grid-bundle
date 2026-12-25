@@ -1,10 +1,9 @@
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% import ag_template('icons') as ag_icons %}
 {% set linkClass = grid.definition.htmlClasses.theadLink|default('link-secondary') %}
 {% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('link-primary') %}
-{% set direction = grid.state.get('order', {})[field.name] ?? null %}
 
 {% block autogrid_grid_column_header_sort %}
-    {% if direction is null %}
+    {% if display.order is null %}
         {% block autogrid_grid_column_header_sort_none %}
             <a class="{{ linkClass }}"
                href="{{ ag_url(grid, 'grid', {'order': {(field.name): 'asc'}}) }}"
@@ -12,7 +11,7 @@
                aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
             >{{ ag_icons.sort_neutral() }}</a>
         {% endblock %}
-    {% elseif direction is same as 'asc' %}
+    {% elseif display.order is same as 'asc' %}
         {% block autogrid_grid_column_header_sort_asc %}
             <a class="{{ linkClassActive }}"
                href="{{ ag_url(grid, 'grid', {'order': {(field.name): 'desc'}}) }}"

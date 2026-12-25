@@ -1,22 +1,26 @@
-{% extends grid.definition.templates['base'] ?? ag_template('base') %}
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
 {% block autogrid %}
     <div class="d-flex flex-wrap align-items-center mb-3" style="column-gap: 1rem; row-gap: 0.25rem;">
-        {{ include(grid.definition.templates['grid.search'] ?? ag_template('grid.search')) }}
-        {{ include(grid.definition.templates['grid.advanced_filter'] ?? ag_template('grid.advanced_filter')) }}
+        {{ include(ag_template('grid.search')) }}
+        {{ include(ag_template('grid.advanced_filter')) }}
     </div>
-    {% set columnsCount = (grid.fields|length) + 1 + (view.massActionFormView ? 1 : 0) %}
     <table class="table table-hover table-striped {{ grid.definition.htmlClasses.table|default('') }}">
-        {{ include(grid.definition.templates['grid.colgroup'] ?? ag_template('grid.colgroup')) }}
+        {{ include(ag_template('grid.colgroup')) }}
 
         {% block autogrid_grid_header %}
             <thead class="{{ grid.definition.htmlClasses.thead|default('') }}">
             <tr>
-                {{ include(grid.definition.templates['grid.column_header_massaction'] ?? ag_template('grid.column_header_massaction')) }}
-                {% for field in grid.fields %}
-                    {{ include(grid.definition.templates['grid.column_header'] ?? ag_template('grid.column_header')) }}
+                {% if view.massForm %}
+                    {{ include(ag_template('grid.column_header_massaction')) }}
+                {% endif %}
+                {% for display in view.fields %}
+                    {% set field = display.field %}
+                    {{ include(ag_template('grid.column_header')) }}
                 {% endfor %}
-                {{ include(grid.definition.templates['grid.column_header_action'] ?? ag_template('grid.column_header_action')) }}
+                {% if view.hasActionColumn %}
+                    {{ include(ag_template('grid.column_header_action')) }}
+                {% endif %}
             </tr>
             </thead>
         {% endblock %}
@@ -24,18 +28,18 @@
         {% block autogrid_grid_footer %}
             <tfoot class="{{ grid.definition.htmlClasses.tfoot|default('') }}">
             <tr>
-                <td colspan="{{ columnsCount }}" class="px-0 border-0">
+                <td colspan="{{ view.columnCount }}" class="px-0 border-0">
                     <div class="container-fluid py-2">
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                             <div class="small text-body-secondary fw-semibold">
                                 {{ 'f0ska.autogrid.total'|trans }}: <span class="text-body">{{ view.pagination.count }}</span>
                             </div>
                             <div class="d-flex justify-content-center flex-grow-1">
-                                {{ include(grid.definition.templates['grid.grid_pagination'] ?? ag_template('grid.grid_pagination')) }}
+                                {{ include(ag_template('grid.grid_pagination')) }}
                             </div>
                             <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
-                                {{ include(grid.definition.templates['grid.grid_number_per_page'] ?? ag_template('grid.grid_number_per_page')) }}
-                                {% if view.chrome.scroll_top %}
+                                {{ include(ag_template('grid.grid_number_per_page')) }}
+                                {% if not view.isEmbedded %}
                                     <a class="btn btn-sm {{ grid.definition.htmlClasses.tfootBtn|default('btn-outline-secondary') }}"
                                        href="#{{ grid.containerId }}"
                                      >{{ ag_icons.arrow_up() }}</a>
@@ -53,24 +57,29 @@
             {% if rows is empty %}
                 {% block autogrid_grid_body_empty %}
                     <tr>
-                        <td class="text-muted" colspan="{{ columnsCount }}">
+                        <td class="text-muted" colspan="{{ view.columnCount }}">
                             <div class="py-4 text-center small">{{ 'f0ska.autogrid.empty'|trans }}</div>
                         </td>
                     </tr>
                 {% endblock %}
             {% endif %}
-            {% set rowClassTemplate = grid.definition.templates['grid.row_class'] ?? ag_template('grid.row_class') %}
-            {% set massActionTemplate = grid.definition.templates['grid.column_value_massaction'] ?? ag_template('grid.column_value_massaction') %}
-            {% set valueTemplate = grid.definition.templates['grid.column_value'] ?? ag_template('grid.column_value') %}
-            {% set actionTemplate = grid.definition.templates['grid.column_value_action'] ?? ag_template('grid.column_value_action') %}
+            {% set rowClassTemplate = ag_template('grid.row_class') %}
+            {% set massActionTemplate = ag_template('grid.column_value_massaction') %}
+            {% set valueTemplate = ag_template('grid.column_value') %}
+            {% set actionTemplate = ag_template('grid.column_value_action') %}
             {% for entity in rows %}
                 {% block autogrid_grid_row %}
                     <tr class="{{ include(rowClassTemplate) }}">
-                        {{ include(massActionTemplate) }}
-                        {% for field in grid.fields %}
+                        {% if view.massForm %}
+                            {{ include(massActionTemplate) }}
+                        {% endif %}
+                        {% for display in view.fields %}
+                            {% set field = display.field %}
                             {{ include(valueTemplate) }}
                         {% endfor %}
-                        {{ include(actionTemplate) }}
+                        {% if view.hasActionColumn %}
+                            {{ include(actionTemplate) }}
+                        {% endif %}
                     </tr>
                 {% endblock %}
             {% endfor %}

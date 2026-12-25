@@ -12,9 +12,9 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\SearchFormBuilder;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
+use F0ska\AutoGridBundle\Form\SearchFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\Form\FormError;
@@ -50,6 +50,9 @@ final class SearchAction extends AbstractAction
         if ($search !== null && $form->has('fields')) {
             $search['fields'] = array_values($form->get('fields')->getData());
         }
+
+        // The new search replaces the present one: without chosen fields it uses all.
+        $grid = $grid->with(state: $grid->state->with(['search' => null]));
 
         return new RedirectResponse(
             $this->urlGenerator->generate($grid, 'grid', ['search' => $search, 'page' => null])

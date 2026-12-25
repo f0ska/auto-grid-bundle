@@ -4,17 +4,15 @@
         <div class="d-inline-flex align-items-center gap-2">
             <span class="small text-body-secondary fw-semibold">{{ 'f0ska.autogrid.rows'|trans }}</span>
             <div class="btn-group btn-group-sm shadow-sm" role="group">
-            {% for pageLimit in view.pagination.limits %}
+            {% for pageLimit, page in view.pagination.limits %}
                 {% if pageLimit == view.pagination.limit %}
                     {% block autogrid_grid_limit_active %}
                         <span class="btn btn-sm {{ btnClass }} active">{{ pageLimit }}</span>
                     {% endblock %}
                 {% else %}
                     {% block autogrid_grid_limit_button %}
-                        {% set calcOffset = (view.pagination.count > view.pagination.limit ? view.pagination.limit : view.pagination.count) * (view.pagination.page - 1) + 1 %}
-                        {% set toPage = (calcOffset / pageLimit)|round(0, 'ceil')|ag_to_int %}
                         <a type="button"
-                           href="{{ ag_url(grid, 'grid', {'limit': pageLimit, 'page': toPage}) }}"
+                           href="{{ ag_url(grid, 'grid', {'limit': pageLimit, 'page': page}) }}"
                            class="btn btn-sm {{ btnClass }}">{{ pageLimit }}</a>
                     {% endblock %}
                 {% endif %}

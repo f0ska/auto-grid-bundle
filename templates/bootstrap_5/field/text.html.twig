@@ -1,13 +1,9 @@
 {% block autogrid_field_text_content %}
-    {% if (value is null or value is same as '') %}
+    {% if value is null or value is same as '' %}
         -
     {% else %}
-        {%- if view.fields[field.name].value_prefix is not null %}<span class="text-body-secondary">{{ view.fields[field.name].value_prefix|trans }}</span>{% endif %}
-        {%- if grid.action is same as 'grid' %}
-            {{- value|ag_truncate(view.fields[field.name].grid_truncate) -}}
-        {%- else %}
-            {{- value -}}
-        {% endif -%}
-        {% if view.fields[field.name].value_suffix is not null %}<span class="text-body-secondary">{{ view.fields[field.name].value_suffix|trans }}</span>{% endif -%}
+        {%- if display.prefix is not null %}<span class="text-body-secondary">{{ display.prefix|trans }}</span>{% endif %}
+        {{- value|ag_truncate(display.truncate) -}}
+        {% if display.suffix is not null %}<span class="text-body-secondary">{{ display.suffix|trans }}</span>{% endif -%}
     {% endif %}
 {% endblock %}

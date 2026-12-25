@@ -15,15 +15,14 @@ namespace F0ska\AutoGridBundle\Action;
 use F0ska\AutoGridBundle\Event\GridEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Query\GridQueryFactory;
-use F0ska\AutoGridBundle\Service\PaginationBuilder;
-use F0ska\AutoGridBundle\Service\ViewService;
+use F0ska\AutoGridBundle\View\GridViewFactory;
+use F0ska\AutoGridBundle\View\Pagination;
 
 final class GridAction extends AbstractAction
 {
     public function __construct(
         private readonly GridQueryFactory $queryFactory,
-        private readonly PaginationBuilder $paginationBuilder,
-        private readonly ViewService $viewService,
+        private readonly GridViewFactory $views,
         private readonly GridEventDispatcher $events
     ) {
     }
@@ -32,13 +31,13 @@ final class GridAction extends AbstractAction
     {
         $builder = $this->queryFactory->createUnorderedBuilder($grid);
         $count = $this->queryFactory->count($builder);
-        $pagination = $this->paginationBuilder->build($grid, $count);
-        if ($pagination['page'] !== $grid->state->get('page', 1)) {
+        $pagination = Pagination::create($grid, $count);
+        if ($pagination->page !== $grid->state->get('page', 1)) {
             $grid = $grid->with(state: $grid->state->with(['page' => null]));
         }
-        $view = $this->viewService->prepareView($grid, $pagination);
+        $view = $this->views->createGridPage($grid, $pagination);
 
-        $entities = $this->queryFactory->loadPage($builder, $grid, $pagination['page'], $pagination['limit']);
+        $entities = $this->queryFactory->loadPage($builder, $grid, $pagination->page, $pagination->limit);
 
         $this->events->dispatch(new GridEvent($entities, $count, $grid), GridEvent::EVENT_NAME);
 

@@ -1,9 +1,9 @@
-{% extends grid.definition.templates['base'] ?? ag_template('base') %}
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
 {% block autogrid %}
     <table class="table">
         {% block autogrid_view_header %}
-            {% if view.chrome.view_header %}
+            {% if not view.isEmbedded %}
             {% set btnClass = grid.definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
             <thead class="{{ grid.definition.htmlClasses.thead|default('') }}">
             <tr>
@@ -28,18 +28,18 @@
                             </div>
                             <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
                                 {% block autogrid_view_header_edit_button %}
-                                    {% if ag_granted(grid, 'edit', entity) and grid.definition.buttons.edit.inView %}
+                                    {% if view.buttons.edit and ag_granted(grid, 'edit', entity) %}
                                         <a class="btn btn-sm btn-outline-secondary" href="{{ ag_url(grid, 'edit') }}">
                                             {{ ag_icons.edit() }}&nbsp;{{ 'f0ska.autogrid.button.modify'|trans }}
                                         </a>
                                     {% endif %}
                                 {% endblock %}
                                 {% block autogrid_view_header_delete_button %}
-                                    {% if ag_granted(grid, 'delete', entity) and grid.definition.buttons.delete.inGrid and view.deleteActionFormView %}
+                                    {% if view.buttons.delete and ag_granted(grid, 'delete', entity) %}
                                         <button class="btn btn-sm btn-outline-danger"
                                            type="submit"
-                                           form="{{ view.deleteActionFormView.vars.attr.id }}"
-                                           name="{{ view.deleteActionFormView.id.vars.full_name }}"
+                                           form="{{ view.deleteForm.vars.attr.id }}"
+                                           name="{{ view.deleteForm.id.vars.full_name }}"
                                            value="{{ ag_id(grid, entity) }}"
                                            onclick="return confirm('{{ 'f0ska.autogrid.dialog.delete_confirm'|trans }}');"
                                         >
@@ -58,33 +58,32 @@
 
         {% block autogrid_view_body %}
             <tbody class="{{ grid.definition.htmlClasses.tbody|default('') }}">
-            {% if view.fieldset.defined %}
+            {% if view.fieldsets %}
                 <tr>
                     <td colspan="2" class="px-0 border-0">
-                        {{ include(grid.definition.templates['fieldset.view'] ?? ag_template('fieldset.view')) }}
+                        {{ include(ag_template('fieldset.view')) }}
                     </td>
                 </tr>
             {% else %}
                 <tr>
                     <td colspan="2" class="px-0 border-0">
                         <div class="container-fluid pb-3">
-                            {% for field in grid.fields %}
-                                {% if view.fields[field.name].permissions.view %}
-                                    {% block autogrid_view_body_row %}
-                                        <div class="{{ not loop.first ? 'border-top' }} py-3">
-                                            {% block autogrid_view_body_row_label %}
-                                                <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
-                                                    {{ field.label|trans }}
-                                                </div>
-                                            {% endblock %}
-                                            {% block autogrid_view_body_row_value %}
-                                                <div class="text-body-emphasis lh-base">
-                                                    {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}
-                                                </div>
-                                            {% endblock %}
-                                        </div>
-                                    {% endblock %}
-                                {% endif %}
+                            {% for display in view.fields %}
+                                {% set field = display.field %}
+                                {% block autogrid_view_body_row %}
+                                    <div class="{{ not loop.first ? 'border-top' }} py-3">
+                                        {% block autogrid_view_body_row_label %}
+                                            <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">
+                                                {{ field.label|trans }}
+                                            </div>
+                                        {% endblock %}
+                                        {% block autogrid_view_body_row_value %}
+                                            <div class="text-body-emphasis lh-base">
+                                                {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}
+                                            </div>
+                                        {% endblock %}
+                                    </div>
+                                {% endblock %}
                             {% endfor %}
                         </div>
                     </td>

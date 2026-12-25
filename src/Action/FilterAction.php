@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\FilterFormBuilder;
-use F0ska\AutoGridBundle\Form\FilterValueMapper;
+use F0ska\AutoGridBundle\Form\FilterFormBuilder;
+use F0ska\AutoGridBundle\Form\GridFormFactory;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -23,7 +23,6 @@ final class FilterAction extends AbstractAction
 {
     public function __construct(
         private readonly FilterFormBuilder $formBuilder,
-        private readonly FilterValueMapper $valueMapper,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
@@ -31,12 +30,12 @@ final class FilterAction extends AbstractAction
 
     public function execute(GridContext $grid): RedirectResponse
     {
-        $filter = [];
         $request = $this->requestStack->getCurrentRequest();
-        foreach ($this->formBuilder->buildFilterForms($grid) as $fieldName => $form) {
-            $form->handleRequest($request);
-            if ($form->isSubmitted()) {
-                $filter[$fieldName] = $this->valueMapper->read($form->get($fieldName));
+        $filter = [];
+        foreach ($grid->fields as $name => $field) {
+            if ($request?->request->has(GridFormFactory::getName($grid, FilterFormBuilder::getPrefix($field)))) {
+                $form = $this->formBuilder->buildFilterForm($grid, $field)?->handleRequest($request);
+                $filter[$name] = $form?->get($name)->getViewData();
             }
         }
 

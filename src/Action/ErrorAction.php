@@ -14,13 +14,13 @@ namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Event\ErrorEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Service\ViewService;
+use F0ska\AutoGridBundle\View\GridViewFactory;
 
 final class ErrorAction extends AbstractAction
 {
     public function __construct(
         private readonly GridEventDispatcher $events,
-        private readonly ViewService $viewService
+        private readonly GridViewFactory $views
     ) {
     }
 
@@ -33,6 +33,6 @@ final class ErrorAction extends AbstractAction
     {
         $this->events->dispatch(new ErrorEvent($grid), ErrorEvent::EVENT_NAME);
 
-        return new ActionTemplate('action.error', ['view' => $this->viewService->prepareErrorView($grid)]);
+        return new ActionTemplate('action.error', ['view' => $this->views->createPage($grid)]);
     }
 }

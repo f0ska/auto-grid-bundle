@@ -1,11 +1,9 @@
-{% if view.searchFormView and ag_granted(grid, 'search') %}
-    {% if view.formThemes is not empty %}
-        {% form_theme view.searchFormView with view.formThemes %}
-    {% endif %}
+{% if view.searchForm %}
+    {% form_theme view.searchForm with view.formThemes %}
     <div style="display: contents;">
-        {{ form_start(view.searchFormView, {'attr': {'style': 'display: contents;'}}) }}
+        {{ form_start(view.searchForm, {'attr': {'style': 'display: contents;'}}) }}
             <div class="input-group w-100">
-                {{ form_widget(view.searchFormView.term, {'attr': {'placeholder': 'f0ska.autogrid.placeholder.search'|trans}}) }}
+                {{ form_widget(view.searchForm.term, {'attr': {'placeholder': 'f0ska.autogrid.placeholder.search'|trans}}) }}
                 <button class="btn btn-outline-primary" type="submit">
                     {{- 'f0ska.autogrid.button.submit'|trans -}}
                 </button>
@@ -15,15 +13,15 @@
                     {{- 'f0ska.autogrid.button.reset'|trans -}}
                 </a>
             </div>
-            {% if view.searchFormView.fields is defined %}
+            {% if view.searchForm.fields is defined %}
                 <div class="d-flex flex-wrap gap-3 ms-2">
-                    {% for field in view.searchFormView.fields %}
+                    {% for field in view.searchForm.fields %}
                         <div class="form-check form-check-inline m-0">
                             {{ form_widget(field, {'attr': {'class': 'form-check-input'}, 'label_attr': {'class': 'form-check-label text-muted small'}}) }}
                         </div>
                     {% endfor %}
                 </div>
             {% endif %}
-        {{ form_end(view.searchFormView) }}
+        {{ form_end(view.searchForm) }}
     </div>
 {% endif %}

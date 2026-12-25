@@ -34,13 +34,13 @@ use F0ska\AutoGridBundle\Attribute\EntityField\ViewTemplate;
 use F0ska\AutoGridBundle\Attribute\EntityField\VirtualColumn;
 use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Attribute\Permission\DisallowFieldsByDefault;
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\AssociationTarget;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 use ReflectionAttribute;
 use ReflectionClass;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -75,7 +75,7 @@ final class FieldDefinitionBuilder
         private readonly IndexDetector $indexDetector,
         private readonly FormGuesser $formGuesser,
         private readonly FilterGuesser $filterGuesser,
-        private readonly ConfigurationService $configuration
+        private readonly BundleConfiguration $configuration
     ) {
     }
 
@@ -86,38 +86,35 @@ final class FieldDefinitionBuilder
      */
     public function build(ClassMetadata $metadata, array $attributes, bool $allowedByDefault): array
     {
-        // The keys are compared as strings: position, order of the field within its kind, kind.
-        $fields = [];
+        // Sort keys: position, then own fields before associations before their fields, then the order of declaration.
+        $keys = $fields = [];
         foreach ($metadata->getFieldNames() as $index => $name) {
             $list = $attributes[$name] ?? new AttributeList();
-            $key = sprintf('%d_%d', $this->getPosition($list), $index);
-            $fields[$key] = $this->buildScalar($metadata, $name, $list, $allowedByDefault);
+            $keys[] = [$this->getPosition($list), 0, $index, 0];
+            $fields[] = $this->buildScalar($metadata, $name, $list, $allowedByDefault);
         }
-
         foreach ($this->getVirtualNames($metadata, $attributes) as $index => $name) {
-            $key = sprintf('%d_%d_virtual', $this->getPosition($attributes[$name]), $index);
-            $fields[$key] = $this->buildVirtual($metadata, $name, $attributes[$name], $allowedByDefault);
+            $keys[] = [$this->getPosition($attributes[$name]), 0, $index, 1];
+            $fields[] = $this->buildVirtual($metadata, $name, $attributes[$name], $allowedByDefault);
         }
-
         foreach ($metadata->getAssociationNames() as $index => $name) {
             $list = $attributes[$name] ?? new AttributeList();
-            $key = sprintf('%d_a%d', $this->getPosition($list), $index);
-            $fields[$key] = $this->buildAssociation($metadata, $name, $list, $allowedByDefault);
-
+            $keys[] = [$this->getPosition($list), 1, $index, 0];
+            $fields[] = $this->buildAssociation($metadata, $name, $list, $allowedByDefault);
             foreach ($this->buildSubfields($metadata, $name, $list, $index) as $subIndex => [$position, $field]) {
-                $fields[sprintf('%d_v%d_%d', $position, $index, $subIndex)] = $field;
+                $keys[] = [$position, 2, $index, $subIndex];
+                $fields[] = $field;
             }
         }
-
         foreach ($attributes as $name => $list) {
             if ($list->get(AssociatedField::class) !== null && !$metadata->hasAssociation($name)) {
                 $this->fail($metadata, $name, 'AssociatedField needs an association.');
             }
         }
 
-        ksort($fields, SORT_STRING);
+        array_multisort($keys, $fields);
 
-        return array_values($fields);
+        return $fields;
     }
 
     private function buildScalar(
@@ -175,8 +172,10 @@ final class FieldDefinitionBuilder
             $explicitType,
             $attributes->get(FormOptions::class)->value ?? []
         );
+        $choiceValue = [];
         if ($this->formGuesser->isFormType($formType, EntityType::class)) {
-            $formOptions += ['choice_label' => $this->guessLabel($target)];
+            $choiceValue = $this->formGuesser->guessChoiceValue($targetIdentifier);
+            $formOptions += ['choice_label' => $this->guessLabel($target)] + $choiceValue;
         }
 
         $filterable = $attributes->get(Filterable::class);
@@ -201,7 +200,14 @@ final class FieldDefinitionBuilder
                 $this->isAllowedByDefault($target->getReflectionClass())
             ),
             'filter'             => $isFilterable
-                ? $this->filterGuesser->guess($filterable, null, $formType, $formOptions, $explicitType === null)
+                ? $this->filterGuesser->guess(
+                    $filterable,
+                    null,
+                    $formType,
+                    $formOptions,
+                    $explicitType === null,
+                    $choiceValue
+                )
                 : null,
             'sortable'           => !$toMany && ($attributes->get(Sortable::class)->allowed ?? true),
             'editable'           => true,
@@ -287,8 +293,8 @@ final class FieldDefinitionBuilder
             'permissions' => $attributes->all(Permission::class),
             'viewService' => $attributes->get(ViewService::class)?->service,
             'viewTemplate' => $attributes->get(ViewTemplate::class)?->template,
-            'truncate'    => ($attributes->get(GridTruncate::class)->value ?? 0)
-                ?: $this->configuration->getGridTextTruncate(),
+            'truncate'    => $attributes->get(GridTruncate::class)->value
+                ?? $this->configuration->getGridTextTruncate(),
             'valuePrefix' => $attributes->get(ValuePrefix::class)?->value,
             'valueSuffix' => $attributes->get(ValueSuffix::class)?->value,
             'htmlClasses' => $attributes->get(ColumnHtmlClass::class) ?? new ColumnHtmlClass(),

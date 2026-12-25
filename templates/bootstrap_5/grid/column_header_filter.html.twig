@@ -1,25 +1,22 @@
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
-{% set isFilterActive = (grid.state.get('filter', {})[field.name] ?? null) is not null %}
+{% import ag_template('icons') as ag_icons %}
 {% set linkClass = grid.definition.htmlClasses.theadLink|default('link-secondary') %}
 {% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('link-primary') %}
 {% block autogrid_grid_column_header_filter %}
     <span class="dropdown-center">
         {% block autogrid_grid_column_header_filter_icon %}
-            <a class="{{ isFilterActive ? linkClassActive : linkClass }}"
+            <a class="{{ display.isFiltered ? linkClassActive : linkClass }}"
                role="button"
                data-bs-toggle="dropdown"
                aria-expanded="false"
                data-bs-auto-close="outside"
                title="{{ 'f0ska.autogrid.button.filter'|trans }}"
                aria-label="{{ 'f0ska.autogrid.button.filter'|trans }}"
-            >{{ isFilterActive ? ag_icons.filter_active() : ag_icons.filter() }}</a>
+            >{{ display.isFiltered ? ag_icons.filter_active() : ag_icons.filter() }}</a>
         {% endblock %}
         {% block autogrid_grid_column_header_filter_dropdown %}
             <span class="dropdown-menu p-2 fw-normal">
-                {% set form = attribute(view.filterFormViews, field.name) %}
-                {% if view.formThemes is not empty %}
-                    {% form_theme form with view.formThemes %}
-                {% endif %}
+                {% set form = display.filterForm %}
+                {% form_theme form with view.formThemes %}
                 {{ form_start(form) }}
                 {% block autogrid_grid_column_header_filter_form_fields %}
                     {{ form_widget(attribute(form, field.name)) }}
@@ -34,7 +31,7 @@
                         >
                             {{- 'f0ska.autogrid.button.submit'|trans -}}
                         </button>
-                        <a class="btn btn-sm btn-outline-secondary w-50 {% if not isFilterActive %}disabled{% endif %}"
+                        <a class="btn btn-sm btn-outline-secondary w-50 {% if not display.isFiltered %}disabled{% endif %}"
                            href="{{ ag_url(grid, 'grid', {'filter': {(field.name): null}}) }}"
                         >
                             {{- 'f0ska.autogrid.button.reset'|trans -}}

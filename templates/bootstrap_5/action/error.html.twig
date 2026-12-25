@@ -1,5 +1,5 @@
-{% extends grid.definition.templates['base'] ?? ag_template('base') %}
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
 {% block autogrid %}
     {% block autogrid_error_content %}
         <div class="alert alert-danger text-center h4 p-4" role="alert">

@@ -14,7 +14,6 @@ namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Event\EntityEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Service\FormProcessorService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
@@ -22,7 +21,7 @@ final class CreateAction extends AbstractAction
 {
     public function __construct(
         private readonly PropertyAccessorInterface $propertyAccessor,
-        private readonly FormProcessorService $formProcessor,
+        private readonly EntityFormHandler $formHandler,
         private readonly GridEventDispatcher $events
     ) {
     }
@@ -35,6 +34,6 @@ final class CreateAction extends AbstractAction
         }
         $this->events->dispatch(new EntityEvent($entity, $grid), EntityEvent::CREATE_EVENT_NAME);
 
-        return $this->formProcessor->process($entity, $grid);
+        return $this->formHandler->handle($entity, $grid);
     }
 }

@@ -1,9 +1,6 @@
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
-{% if view.advancedFilterFormView and ag_granted(grid, 'advanced_filter') %}
-    {% set advancedFilterDisplay = grid.definition.advancedFilter.display|default('modal') %}
-    {% set advancedFilterCollapsed = grid.definition.advancedFilter.collapsed ?? true %}
-    {% set advancedFilterOpen = grid.state.has('filter') or not advancedFilterCollapsed %}
-    {% if advancedFilterDisplay == 'inline' %}
+{% import ag_template('icons') as ag_icons %}
+{% if view.advancedFilterForm %}
+    {% if view.advancedFilterDisplay == 'inline' %}
         {% block autogrid_grid_advanced_filter_inline %}
             <style>
                 .autogrid-inline-details summary {
@@ -65,26 +62,24 @@
                     width: 100%;
                 }
             </style>
-            <details class="autogrid-inline-details mb-0" {% if advancedFilterOpen %}open{% endif %}>
+            <details class="autogrid-inline-details mb-0" {% if view.isAdvancedFilterOpen %}open{% endif %}>
                 <summary class="text-secondary text-decoration-none d-inline-flex align-items-center cursor-pointer autogrid-filter-link" style="gap: 0.25rem; font-size: 0.875rem;">
                     {{ ag_icons.filter() }}
                     <span>{{ 'f0ska.autogrid.button.advanced_filter'|trans }}<span class="ag-filter-ellipsis">...</span></span>
                 </summary>
                 <div class="autogrid-inline-filter-content p-4">
-                    {% if view.formThemes is not empty %}
-                        {% form_theme view.advancedFilterFormView with view.formThemes %}
-                    {% endif %}
+                    {% form_theme view.advancedFilterForm with view.formThemes %}
                     {% block autogrid_grid_advanced_filter_inline_form %}
-                        {{ form_start(view.advancedFilterFormView) }}
-                        {{ include(grid.definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
-                        {{ form_rest(view.advancedFilterFormView) }}
-                        {{ form_end(view.advancedFilterFormView) }}
+                        {{ form_start(view.advancedFilterForm) }}
+                        {{ include(ag_template('grid.advanced_filter_fields')) }}
+                        {{ form_rest(view.advancedFilterForm) }}
+                        {{ form_end(view.advancedFilterForm) }}
                     {% endblock %}
 
                     <div class="row mt-4">
                         <div class="col col-6">
                             <button type="submit"
-                                    form="{{ view.advancedFilterFormView.vars.attr.id }}"
+                                    form="{{ view.advancedFilterForm.vars.attr.id }}"
                                     class="btn btn-outline-primary w-100 m-0"
                             >
                                 {{- 'f0ska.autogrid.button.submit'|trans -}}
@@ -126,14 +121,12 @@
                             {% block autogrid_grid_advanced_filter_body %}
                                 <div class="modal-body">
                                     <div class="container-fluid">
-                                        {% if view.formThemes is not empty %}
-                                            {% form_theme view.advancedFilterFormView with view.formThemes %}
-                                        {% endif %}
+                                        {% form_theme view.advancedFilterForm with view.formThemes %}
                                         {% block autogrid_grid_advanced_filter_form %}
-                                            {{ form_start(view.advancedFilterFormView) }}
-                                            {{ include(grid.definition.templates['grid.advanced_filter_fields'] ?? ag_template('grid.advanced_filter_fields')) }}
-                                            {{ form_rest(view.advancedFilterFormView) }}
-                                            {{ form_end(view.advancedFilterFormView) }}
+                                            {{ form_start(view.advancedFilterForm) }}
+                                            {{ include(ag_template('grid.advanced_filter_fields')) }}
+                                            {{ form_rest(view.advancedFilterForm) }}
+                                            {{ form_end(view.advancedFilterForm) }}
                                         {% endblock %}
                                     </div>
                                 </div>
@@ -146,7 +139,7 @@
                                             <div class="col col-6">
                                                 {% block autogrid_grid_advanced_filter_submit_button %}
                                                     <button type="submit"
-                                                            form="{{ view.advancedFilterFormView.vars.attr.id }}"
+                                                            form="{{ view.advancedFilterForm.vars.attr.id }}"
                                                             class="btn btn-outline-primary w-100 m-0"
                                                     >
                                                         {{- 'f0ska.autogrid.button.submit'|trans -}}

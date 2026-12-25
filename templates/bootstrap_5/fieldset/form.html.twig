@@ -1,7 +1,7 @@
 {{ form_start(form) }}
 <div class="container-fluid pt-2">
     <div class="row g-3">
-        {% for fieldset in view.fieldset.defined %}
+        {% for fieldset in view.fieldsets %}
             {% block autogrid_fieldset_form_card %}
                 <div class="col {{ fieldset.class|default('col-12') }}">
                     <section class="h-100 border rounded-3 px-4 py-3">
@@ -23,10 +23,10 @@
                 </div>
             {% endblock %}
         {% endfor %}
-        {% if view.fieldset.not_defined %}
+        {% if view.otherFields %}
             {% block autogrid_fieldset_form_no_fieldset %}
                 <div class="col mt-3">
-                    {% for fieldName in view.fieldset.not_defined %}
+                    {% for fieldName in view.otherFields %}
                         {% if attribute(form, fieldName) is defined %}
                             {{ form_row(attribute(form, fieldName)) }}
                         {% endif %}

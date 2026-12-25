@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Query;
 
+use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
 use F0ska\AutoGridBundle\Definition\FieldKind;
 use F0ska\AutoGridBundle\Exception\RenderException;
@@ -69,11 +70,12 @@ final class VirtualFields
             return $rows;
         }
 
+        $pageManager = $builder->getMaxResults() === null ? null : $builder->getEntityManager();
         $entities = [];
         foreach ($rows as $row) {
             $entity = $row[0];
             foreach ($fields as $field) {
-                $this->setValue($entity, $field, $row[$this->getAlias($field)]);
+                $this->setValue($entity, $field, $row[$this->getAlias($field)], $pageManager);
             }
             $entities[] = $entity;
         }
@@ -107,11 +109,19 @@ final class VirtualFields
         return str_replace(['{this}', '{root}'], [$owner, $root], (string) $field->dql);
     }
 
-    private function setValue(object $entity, FieldDefinition $field, mixed $value): void
-    {
+    /**
+     * @param EntityManagerInterface|null $pageManager Given for a page, which loads the associations of visible fields
+     *     itself. Writing into another associated record would load it, record by record.
+     */
+    private function setValue(
+        object $entity,
+        FieldDefinition $field,
+        mixed $value,
+        ?EntityManagerInterface $pageManager
+    ): void {
         try {
             $object = $field->parent === null ? $entity : $this->propertyAccessor->getValue($entity, $field->parent);
-            if ($object !== null) {
+            if ($object !== null && !$pageManager?->isUninitializedObject($object)) {
                 $this->propertyAccessor->setValue($object, $field->property, $value);
             }
         } catch (ExceptionInterface $exception) {

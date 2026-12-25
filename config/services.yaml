@@ -5,24 +5,24 @@ services:
         autoconfigure: false
 
     F0ska\AutoGridBundle\:
-        resource: '../src/{Access,Builder,Factory,Metadata,Request,Service}/*'
+        resource: '../src/{Access,Factory,Form,Metadata,Request,View}/*'
         exclude:
             - '../src/Access/RowAction.php'
             - '../src/Metadata/AttributeList.php'
             - '../src/Request/GridRequest.php'
             - '../src/Request/*Parameter.php'
+            - '../src/View/{FieldView,GridView,Pagination,TemplateArea,ViewServiceInterface,*ViewService}.php'
 
     F0ska\AutoGridBundle\Query\:
         resource: '../src/Query/*.php'
         exclude:
             - '../src/Query/RecordQueryBuilder.php'
 
-    F0ska\AutoGridBundle\Form\FilterValueMapper: ~
+    F0ska\AutoGridBundle\Form\Type\:
+        resource: '../src/Form/Type/*'
+        tags: [ form.type ]
 
-    F0ska\AutoGridBundle\View\Helper\:
-        resource: '../src/View/Helper/*'
-
-    F0ska\AutoGridBundle\Service\ConfigurationService:
+    F0ska\AutoGridBundle\BundleConfiguration:
         arguments:
             $config: '%f0ska_auto_grid.config%'
 
@@ -47,6 +47,7 @@ services:
 
     F0ska\AutoGridBundle\Action\GridEventDispatcher: ~
     F0ska\AutoGridBundle\Action\SaveRedirect: ~
+    F0ska\AutoGridBundle\Action\EntityFormHandler: ~
 
     F0ska\AutoGridBundle\Action\GridAction:
         tags: [ { name: autogrid.action, key: grid } ]

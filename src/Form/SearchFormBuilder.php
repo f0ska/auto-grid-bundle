@@ -10,15 +10,12 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\Builder;
+namespace F0ska\AutoGridBundle\Form;
 
 use F0ska\AutoGridBundle\Access\GridAccess;
 use F0ska\AutoGridBundle\Grid\GridContext;
-use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Validator\Constraints\Length;
 
@@ -30,9 +27,8 @@ use function Symfony\Component\String\u;
 final class SearchFormBuilder
 {
     public function __construct(
-        private readonly FormFactoryInterface $formFactory,
-        private readonly GridAccess $access,
-        private readonly GridUrlGenerator $urlGenerator
+        private readonly GridFormFactory $forms,
+        private readonly GridAccess $access
     ) {
     }
 
@@ -45,17 +41,8 @@ final class SearchFormBuilder
         if ($fields === []) {
             return null;
         }
-        $formName = 'search-' . $grid->id;
         $search = $grid->definition->search;
-        $builder = $this->formFactory->createNamedBuilder(
-            $formName,
-            FormType::class,
-            null,
-            ['attr' => ['id' => $formName . uniqid('-'), 'data-turbo' => 'false']]
-        );
-        $builder->setMethod('POST');
-        $builder->setAction($this->urlGenerator->generate($grid, 'search'));
-
+        $builder = $this->forms->createBuilder($grid, 'search', 'search');
         $builder->add('term', TextType::class, [
             'required' => false,
             'empty_data' => null,

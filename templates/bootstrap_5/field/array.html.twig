@@ -1,8 +1,8 @@
 {% block autogrid_field_array_content %}
-    {% if (value is null or value is empty) %}
+    {% if value is null or value is empty %}
         -
-    {% elseif (grid.action is same as 'grid') %}
-        {{ value|join(', ')|ag_truncate(view.fields[field.name].grid_truncate) }}
+    {% elseif display.isInline %}
+        {{ value|join(', ')|ag_truncate(display.truncate) }}
     {% else %}
         <ul>
             {% for item in value %}

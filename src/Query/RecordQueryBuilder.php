@@ -104,6 +104,27 @@ final class RecordQueryBuilder extends QueryBuilder
     }
 
     /**
+     * Loads a to-one association of the records together with them.
+     *
+     * @internal
+     */
+    public function fetchAssociation(string $name): void
+    {
+        $metadata = $this->getEntityManager()->getClassMetadata($this->getRootEntities()[0]);
+        $this->addSelect($this->joinAssociation($this->getRootAliases()[0], $name, $metadata));
+    }
+
+    /**
+     * Tells whether the query joins a to-one association of the records.
+     *
+     * @internal
+     */
+    public function isJoined(string $name): bool
+    {
+        return in_array($this->getRootAliases()[0] . '.' . $name, $this->toOneJoins, true);
+    }
+
+    /**
      * Returns an alias or a parameter name that is unique in the whole query.
      */
     public function createAlias(): string

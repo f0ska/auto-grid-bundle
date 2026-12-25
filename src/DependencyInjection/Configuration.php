@@ -51,7 +51,6 @@ final class Configuration implements ConfigurationInterface
                         ->arrayNode('field')
                             ->addDefaultsIfNotSet()
                             ->children()
-                                ->scalarNode('debug')->defaultValue('field/debug.html.twig')->end()
                                 ->scalarNode('text')->defaultValue('field/text.html.twig')->end()
                                 ->scalarNode('date')->defaultValue('field/date.html.twig')->end()
                                 ->scalarNode('choice')->defaultValue('field/choice.html.twig')->end()

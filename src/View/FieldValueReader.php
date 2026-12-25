@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\View\Helper;
+namespace F0ska\AutoGridBundle\View;
 
 use Doctrine\Common\Collections\Collection;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
@@ -19,39 +19,27 @@ use Symfony\Component\PropertyAccess\Exception\ExceptionInterface;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
 /**
+ * Reads the value of a field from a record; a field of several associated records gives their values as one text.
+ *
  * @internal
  */
-final class FieldValueHelper
+final class FieldValueReader
 {
     public function __construct(private readonly PropertyAccessorInterface $propertyAccessor)
     {
     }
 
-    public function getValue(object $entity, FieldDefinition $field): mixed
+    public function read(object $entity, FieldDefinition $field): mixed
     {
-        $object = $entity;
-        $property = $field->property;
-        if ($field->parent !== null) {
-            $object = $this->getPropertyValue($entity, $field->parent);
+        $owner = $field->parent === null ? $entity : $this->readProperty($entity, $field->parent);
+        if ($owner instanceof Collection) {
+            return implode(', ', $owner->map(fn(object $item): mixed => $this->readProperty($item, $field->property))->toArray());
         }
 
-        if ($object instanceof Collection) {
-            $result = [];
-            foreach ($object as $item) {
-                $result[] = $this->getPropertyValue($item, $property);
-            }
-
-            return implode(', ', $result);
-        }
-
-        if ($object === null) {
-            return null;
-        }
-
-        return $this->getPropertyValue($object, $property);
+        return $owner === null ? null : $this->readProperty($owner, $field->property);
     }
 
-    private function getPropertyValue(object $object, string $property): mixed
+    private function readProperty(object $object, string $property): mixed
     {
         try {
             return $this->propertyAccessor->getValue($object, $property);

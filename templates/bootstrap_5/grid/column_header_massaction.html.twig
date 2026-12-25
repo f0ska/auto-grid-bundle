@@ -1,51 +1,49 @@
-{% if view.massActionFormView %}
-    {% set btnClass = grid.definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
-    {% block autogrid_grid_column_header_massaction %}
-        <th class="{{ grid.definition.htmlClasses.massActionColumnHeader|default('align-middle') }}">
-            {{ form_start(view.massActionFormView) }}
-            {% block autogrid_grid_column_header_massaction_dropdown %}
-                <div class="input-group">
-                    <button type="button"
-                            class="btn btn-sm {{ btnClass }} dropdown-toggle"
-                            data-bs-toggle="dropdown"
-                            data-bs-auto-close="outside"
-                            aria-expanded="false"
-                            title="{{ 'f0ska.autogrid.button.mass_action'|trans }}"
-                            aria-label="{{ 'f0ska.autogrid.button.mass_action'|trans }}"
-                    ></button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        {% block autogrid_grid_column_header_massaction_choices %}
-                            {% for label,code in view.massActionChoices %}
-                                <li>
-                                    <button
-                                        class="dropdown-item"
-                                        type="submit"
-                                        form="{{ view.massActionFormView.vars.attr.id }}"
-                                        name="{{ field_name(view.massActionFormView.code) }}"
-                                        value="{{ code }}"
-                                    >{{ label|trans }}</button>
-                                </li>
-                            {% endfor %}
-                        {% endblock %}
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        {% block autogrid_grid_column_header_massaction_select_all %}
+{% set btnClass = grid.definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
+{% block autogrid_grid_column_header_massaction %}
+    <th class="{{ grid.definition.htmlClasses.massActionColumnHeader|default('align-middle') }}">
+        {{ form_start(view.massForm) }}
+        {% block autogrid_grid_column_header_massaction_dropdown %}
+            <div class="input-group">
+                <button type="button"
+                        class="btn btn-sm {{ btnClass }} dropdown-toggle"
+                        data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside"
+                        aria-expanded="false"
+                        title="{{ 'f0ska.autogrid.button.mass_action'|trans }}"
+                        aria-label="{{ 'f0ska.autogrid.button.mass_action'|trans }}"
+                ></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% block autogrid_grid_column_header_massaction_choices %}
+                        {% for choice in view.massForm.code.vars.choices %}
                             <li>
-                                <label class="form-check-label dropdown-item">
-                                    <input class="form-check-input me-1"
-                                           type="checkbox"
-                                           autocomplete="off"
-                                           onchange="document.querySelectorAll('[name={{ ('"' ~ field_name(view.massActionFormView.ids) ~ '[]"')|escape('html_attr') }}]').forEach(checkbox => { checkbox.checked = this.checked; })"
-                                    >
-                                    {{ 'f0ska.autogrid.action.select_all'|trans }}
-                                </label>
+                                <button
+                                    class="dropdown-item"
+                                    type="submit"
+                                    form="{{ view.massForm.vars.attr.id }}"
+                                    name="{{ field_name(view.massForm.code) }}"
+                                    value="{{ choice.value }}"
+                                >{{ choice.label|trans }}</button>
                             </li>
-                        {% endblock %}
-                    </ul>
-                </div>
-            {% endblock %}
-            {{ form_end(view.massActionFormView) }}
-        </th>
-    {% endblock %}
-{% endif %}
+                        {% endfor %}
+                    {% endblock %}
+                    <li>
+                        <hr class="dropdown-divider">
+                    </li>
+                    {% block autogrid_grid_column_header_massaction_select_all %}
+                        <li>
+                            <label class="form-check-label dropdown-item">
+                                <input class="form-check-input me-1"
+                                       type="checkbox"
+                                       autocomplete="off"
+                                       onchange="document.querySelectorAll('[name={{ ('"' ~ field_name(view.massForm.ids) ~ '[]"')|escape('html_attr') }}]').forEach(checkbox => { checkbox.checked = this.checked; })"
+                                >
+                                {{ 'f0ska.autogrid.action.select_all'|trans }}
+                            </label>
+                        </li>
+                    {% endblock %}
+                </ul>
+            </div>
+        {% endblock %}
+        {{ form_end(view.massForm) }}
+    </th>
+{% endblock %}

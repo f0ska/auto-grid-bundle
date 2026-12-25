@@ -15,6 +15,7 @@ namespace F0ska\AutoGridBundle\Metadata;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\FieldMapping;
 use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\FilterDefinition;
 use F0ska\AutoGridBundle\Query\Filter\AssociationCondition;
@@ -23,7 +24,6 @@ use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\InCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
 use F0ska\AutoGridBundle\Query\Filter\StartsWithCondition;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -62,7 +62,7 @@ final class FilterGuesser
 
     public function __construct(
         private readonly FormGuesser $formGuesser,
-        private readonly ConfigurationService $configuration
+        private readonly BundleConfiguration $configuration
     ) {
     }
 
@@ -70,21 +70,27 @@ final class FilterGuesser
      * @param FieldMapping|null $mapping Null for an association.
      * @param class-string $formType Form type of the field.
      * @param array<string, mixed> $formOptions Form options of the field.
+     * @param array<string, mixed> $ownOptions Form options that only the filter has.
      */
     public function guess(
         ?Filterable $attribute,
         ?FieldMapping $mapping,
         string $formType,
         array $formOptions,
-        bool $isFormTypeGuessed
+        bool $isFormTypeGuessed,
+        array $ownOptions = []
     ): FilterDefinition {
         $condition = $attribute->condition ?? $this->guessCondition($mapping, $isFormTypeGuessed);
-        $ownOptions = $attribute->formOptions ?? [];
+        $ownOptions = ($attribute->formOptions ?? []) + $ownOptions;
         $type = $attribute?->formType;
         $expandWhenRequired = false;
 
         // Whether a value is required depends on the form that contains the filter.
         unset($formOptions['required']);
+        if ($mapping === null) {
+            // The choice value of an association is the filter value of the request.
+            unset($formOptions['choice_value'], $formOptions['uid_format']);
+        }
 
         if ($type === null) {
             $type = $formType;

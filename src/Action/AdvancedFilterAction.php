@@ -12,9 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\FilterFormBuilder;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
-use F0ska\AutoGridBundle\Form\FilterValueMapper;
+use F0ska\AutoGridBundle\Form\FilterFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -24,7 +23,6 @@ final class AdvancedFilterAction extends AbstractAction
 {
     public function __construct(
         private readonly FilterFormBuilder $formBuilder,
-        private readonly FilterValueMapper $valueMapper,
         private readonly RequestStack $requestStack,
         private readonly GridUrlGenerator $urlGenerator
     ) {
@@ -40,7 +38,7 @@ final class AdvancedFilterAction extends AbstractAction
         $filter = [];
         if ($form->isSubmitted()) {
             foreach ($form->all() as $field) {
-                $filter[$field->getName()] = $this->valueMapper->read($field);
+                $filter[$field->getName()] = $field->getViewData();
             }
         }
 

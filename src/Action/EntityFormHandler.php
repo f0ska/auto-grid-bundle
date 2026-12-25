@@ -10,44 +10,35 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\Service;
+namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
-use F0ska\AutoGridBundle\Action\ActionTemplate;
-use F0ska\AutoGridBundle\Action\GridEventDispatcher;
-use F0ska\AutoGridBundle\Action\SaveRedirect;
-use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Event\SaveEvent;
+use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Shows the form of a record and saves the record with the submitted form.
+ * Shows the form of a record and saves the submitted one.
  *
  * @internal
  */
-final class FormProcessorService
+final class EntityFormHandler
 {
     public function __construct(
         private readonly EntityFormBuilder $formBuilder,
         private readonly RequestStack $requestStack,
         private readonly EntityManagerInterface $entityManager,
         private readonly GridEventDispatcher $events,
-        private readonly FieldDisplayService $fieldDisplay,
         private readonly SaveRedirect $saveRedirect
     ) {
     }
 
-    public function process(object $entity, GridContext $grid): Response|ActionTemplate
+    public function handle(object $entity, GridContext $grid): Response|ActionTemplate
     {
-        $request = $this->requestStack->getCurrentRequest();
-        if (!$request?->isMethod('POST')) {
-            // The page shows the whole lists: loaded first, they save a query for every associated record in the form.
-            $this->fieldDisplay->get($grid);
-        }
         $form = $this->formBuilder->buildForm($entity, $grid);
-        $form->handleRequest($request);
+        $form->handleRequest($this->requestStack->getCurrentRequest());
         if (!$form->isSubmitted() || !$form->isValid()) {
             return new ActionTemplate('action.form', ['entity' => $entity, 'form' => $form->createView()]);
         }

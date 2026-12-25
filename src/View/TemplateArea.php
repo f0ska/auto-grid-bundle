@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\ValueObject;
+namespace F0ska\AutoGridBundle\View;
 
 final class TemplateArea
 {
@@ -21,7 +21,6 @@ final class TemplateArea
     public const ACTION_ERROR = 'action.error';
 
     // Field Templates
-    public const FIELD_DEBUG = 'field.debug';
     public const FIELD_TEXT = 'field.text';
     public const FIELD_DATE = 'field.date';
     public const FIELD_CHOICE = 'field.choice';
@@ -54,6 +53,7 @@ final class TemplateArea
 
     // Other Templates (from top-level 'template' node)
     public const BASE = 'base';
+    public const ICONS = 'icons';
     public const BEFORE = 'before';
     public const AFTER = 'after';
 }

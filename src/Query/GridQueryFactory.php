@@ -41,7 +41,8 @@ final class GridQueryFactory
         private readonly ContainerInterface $searchServices,
         private readonly GridAccess $access,
         private readonly RestrictionBuilder $restrictions,
-        private readonly VirtualFields $virtualFields
+        private readonly VirtualFields $virtualFields,
+        private readonly AssociationLoader $associations
     ) {
     }
 
@@ -106,8 +107,12 @@ final class GridQueryFactory
         $builder = (clone $builder)->setFirstResult(($page - 1) * $limit)->setMaxResults($limit);
         $this->virtualFields->select($builder, $grid);
         $this->applyOrder($builder, $grid, false);
+        $this->associations->join($builder, $grid);
 
-        return $this->virtualFields->execute($builder, $grid);
+        $records = $this->virtualFields->execute($builder, $grid);
+        $this->associations->load($records, $builder, $grid);
+
+        return $records;
     }
 
     /**

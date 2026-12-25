@@ -1,9 +1,9 @@
-{% extends grid.definition.templates['base'] ?? ag_template('base') %}
-{% import grid.definition.templates.icons ?? ag_template('icons') as ag_icons %}
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
 {% block autogrid %}
     <table class="table">
         {% block autogrid_form_header %}
-            {% if view.chrome.form_header %}
+            {% if not view.isEmbedded %}
             {% set btnClass = grid.definition.htmlClasses.theadBtn|default('btn-outline-secondary') %}
             <thead class="{{ grid.definition.htmlClasses.thead|default('') }}">
             <tr>
@@ -19,7 +19,7 @@
                                     {% endif %}
                                 {% endblock %}
                                 {% block autogrid_form_header_view_button %}
-                                    {% if grid.action is not same as 'create' and ag_granted(grid, 'view', entity) and grid.definition.buttons.view.inEdit %}
+                                    {% if view.buttons.view and ag_granted(grid, 'view', entity) %}
                                         <a class="btn btn-sm {{ btnClass }}"
                                            href="{{ ag_url(grid, 'view', {'id': ag_id(grid, entity)}) }}"
                                         >
@@ -46,11 +46,11 @@
                                     </button>
                                 {% endblock %}
                                 {% block autogrid_form_header_delete_button %}
-                                    {% if grid.action is not same as 'create' and ag_granted(grid, 'delete', entity) and grid.definition.buttons.delete.inEdit and view.deleteActionFormView %}
+                                    {% if view.buttons.delete and ag_granted(grid, 'delete', entity) %}
                                         <button class="btn btn-sm btn-outline-danger"
                                            type="submit"
-                                           form="{{ view.deleteActionFormView.vars.attr.id }}"
-                                           name="{{ view.deleteActionFormView.id.vars.full_name }}"
+                                           form="{{ view.deleteForm.vars.attr.id }}"
+                                           name="{{ view.deleteForm.id.vars.full_name }}"
                                            value="{{ ag_id(grid, entity) }}"
                                            onclick="return confirm('{{ 'f0ska.autogrid.dialog.delete_confirm'|trans }}');"
                                         >
@@ -72,11 +72,9 @@
             <tr>
                 <td class="px-0 border-0">
                     {% block autogrid_form_form %}
-                        {% if view.formThemes is not empty %}
-                            {% form_theme form with view.formThemes %}
-                        {% endif %}
-                        {% if view.fieldset.defined %}
-                            {{ include(grid.definition.templates['fieldset.form'] ?? ag_template('fieldset.form')) }}
+                        {% form_theme form with view.formThemes %}
+                        {% if view.fieldsets %}
+                            {{ include(ag_template('fieldset.form')) }}
                         {% else %}
                             <div class="container-fluid pt-3">
                                 <div class="row">

@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
+use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Query\RecordLoader;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
@@ -35,7 +35,7 @@ final class MassAction extends AbstractAction
 
     public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $this->formBuilder->buildMassActionForm($grid);
+        $form = $this->formBuilder->buildMassActionForm($grid) ?? throw new GridAccessDeniedException();
         $form->handleRequest($this->requestStack->getCurrentRequest());
         if (!$form->isSubmitted() || !$form->isValid()) {
             throw new GridAccessDeniedException();

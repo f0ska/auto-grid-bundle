@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
-use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Event\DeleteEvent;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
+use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;

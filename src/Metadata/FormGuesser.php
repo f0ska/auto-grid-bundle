@@ -12,11 +12,15 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Metadata;
 
+use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\FieldMapping;
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
+use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Bridge\Doctrine\Types\AbstractUidType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -46,13 +50,24 @@ final class FormGuesser
         TypesCompatibility::TYPES_TIME_POINT => TimeType::class,
     ];
 
+    /** Types of keys that a query finds by their text. */
+    private const array PLAIN_KEY_TYPES = [
+        Types::INTEGER,
+        Types::SMALLINT,
+        Types::BIGINT,
+        Types::STRING,
+        Types::ASCII_STRING,
+        Types::GUID,
+    ];
+
     /**
      * @param array<string, array{type: class-string, options: array<string, mixed>}> $ownFormTypes
      *     Form types of the bundle by Doctrine type.
      */
     public function __construct(
         private readonly FormRegistryInterface $formRegistry,
-        private readonly ConfigurationService $configuration,
+        private readonly BundleConfiguration $configuration,
+        private readonly EntityManagerInterface $entityManager,
         private readonly array $ownFormTypes
     ) {
     }
@@ -121,6 +136,29 @@ final class FormGuesser
         }
 
         return [$guess?->getType() ?? EntityType::class, $options];
+    }
+
+    /**
+     * Returns the option "choice_value" for keys that EntityType cannot write as text or find by that text.
+     *
+     * @return array<string, mixed>
+     */
+    public function guessChoiceValue(?EntityIdentifier $identifier): array
+    {
+        if ($identifier === null || $this->isSupportedKey($identifier)) {
+            return [];
+        }
+
+        return ['choice_value' => fn(?object $record): string => $record === null
+            ? ''
+            : $identifier->toString($record, $this->entityManager)];
+    }
+
+    private function isSupportedKey(EntityIdentifier $identifier): bool
+    {
+        // The query of EntityType binds the key of an associated entity as plain text.
+        return in_array($identifier->type, self::PLAIN_KEY_TYPES, true)
+            || ($identifier->target === null && Type::getType($identifier->type) instanceof AbstractUidType);
     }
 
     /**

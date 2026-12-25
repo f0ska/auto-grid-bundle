@@ -36,12 +36,12 @@ use F0ska\AutoGridBundle\Attribute\EntityField\Sortable;
 use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Attribute\Permission\DisallowActionsByDefault;
 use F0ska\AutoGridBundle\Attribute\Permission\DisallowFieldsByDefault;
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Definition\ButtonDisplay;
 use F0ska\AutoGridBundle\Definition\EntityDefinition;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use F0ska\AutoGridBundle\Definition\FieldsetDefinition;
 use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 
 use function Symfony\Component\String\u;
 
@@ -59,7 +59,7 @@ final class DefinitionProvider
         private readonly EntityManagerInterface $entityManager,
         private readonly AttributeReader $attributeReader,
         private readonly FieldDefinitionBuilder $fieldBuilder,
-        private readonly ConfigurationService $configuration
+        private readonly BundleConfiguration $configuration
     ) {
     }
 

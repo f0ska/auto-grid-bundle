@@ -13,9 +13,9 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Attribute\Entity\ExportAction as ExportAttribute;
-use F0ska\AutoGridBundle\Builder\EntityFormBuilder;
 use F0ska\AutoGridBundle\Event\ExportEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
+use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Grid\GridState;
 use F0ska\AutoGridBundle\Query\GridQueryFactory;
@@ -36,7 +36,7 @@ final class ExportAction extends AbstractAction
 
     public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $this->formBuilder->buildExportActionForm($grid);
+        $form = $this->formBuilder->buildExportActionForm($grid) ?? throw new GridAccessDeniedException();
         $form->handleRequest($this->requestStack->getCurrentRequest());
         if (!$form->isSubmitted() || !$form->isValid()) {
             throw new GridAccessDeniedException();

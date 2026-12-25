@@ -28,7 +28,8 @@ final class RecordLoader
         private readonly EntityManagerInterface $entityManager,
         private readonly GridQueryFactory $queries,
         private readonly GridAccess $access,
-        private readonly VirtualFields $virtualFields
+        private readonly VirtualFields $virtualFields,
+        private readonly AssociationLoader $associations
     ) {
     }
 
@@ -42,7 +43,9 @@ final class RecordLoader
     public function load(GridContext $grid): object
     {
         $id = $grid->state->get('id') ?? throw new GridEntityNotFoundException();
-        $entity = $this->find($grid, [$id])[0] ?? throw new GridEntityNotFoundException();
+        $builder = $this->createBuilder($grid, [$id]);
+        $this->associations->join($builder, $grid);
+        $entity = $this->virtualFields->execute($builder, $grid)[0] ?? throw new GridEntityNotFoundException();
         if (!$this->access->isGranted($grid, $grid->action, $entity)) {
             throw new GridAccessDeniedException();
         }
@@ -66,7 +69,10 @@ final class RecordLoader
     {
         $identifier = $grid->definition->identifier;
         $granted = [];
-        foreach ($ids === [] ? [] : $this->find($grid, $ids) as $entity) {
+        $records = $ids === []
+            ? []
+            : $this->virtualFields->execute($this->createBuilder($grid, $ids), $grid);
+        foreach ($records as $entity) {
             if (array_all($actions, fn(string $action): bool => $this->access->isRowGranted($grid, $action, $entity))) {
                 $value = $identifier->read($entity, $this->entityManager);
                 $granted[$identifier->format($value, $this->entityManager)] = $value;
@@ -78,10 +84,8 @@ final class RecordLoader
 
     /**
      * @param list<string> $ids
-     *
-     * @return list<object>
      */
-    private function find(GridContext $grid, array $ids): array
+    private function createBuilder(GridContext $grid, array $ids): RecordQueryBuilder
     {
         $builder = $this->queries->createScopeBuilder($grid);
         $this->virtualFields->select($builder, $grid);
@@ -92,6 +96,6 @@ final class RecordLoader
         $parameter = $identifier->bind($builder, $builder->createAlias(), $isSingle ? $values[0] : $values);
         $builder->andWhere(sprintf($isSingle ? '%s = %s' : '%s IN (%s)', $path, $parameter));
 
-        return $this->virtualFields->execute($builder, $grid);
+        return $builder;
     }
 }

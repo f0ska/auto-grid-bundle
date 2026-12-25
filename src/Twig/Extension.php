@@ -19,8 +19,9 @@ use F0ska\AutoGridBundle\Exception\RenderException;
 use F0ska\AutoGridBundle\Grid\AutoGrid;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
-use F0ska\AutoGridBundle\Service\FieldDisplayService;
+use F0ska\AutoGridBundle\View\FieldViewFactory;
+use F0ska\AutoGridBundle\View\GridView;
+use F0ska\AutoGridBundle\View\TemplateResolver;
 use F0ska\AutoGridBundle\View\ViewServiceInterface;
 use InvalidArgumentException;
 use Psr\Container\ContainerInterface;
@@ -36,10 +37,10 @@ final class Extension extends AbstractExtension
 {
     public function __construct(
         private readonly TwigEnvironment $twig,
-        private readonly ConfigurationService $configurationService,
+        private readonly TemplateResolver $templates,
         #[AutowireLocator('autogrid.view_service', indexAttribute: 'key')]
         private readonly ContainerInterface $viewServices,
-        private readonly FieldDisplayService $fieldDisplay,
+        private readonly FieldViewFactory $fieldViews,
         private readonly GridUrlGenerator $urlGenerator,
         private readonly GridAccess $access,
         private readonly EntityManagerInterface $entityManager
@@ -52,11 +53,11 @@ final class Extension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('ag_render', $this->agRender(...)),
+            new TwigFunction('ag_render', $this->agRender(...), ['is_safe' => ['html']]),
             new TwigFunction('ag_url', $this->agUrl(...)),
             new TwigFunction('ag_granted', $this->agGranted(...)),
             new TwigFunction('ag_id', $this->agIdentifier(...)),
-            new TwigFunction('ag_template', $this->agTemplate(...)),
+            new TwigFunction('ag_template', $this->agTemplate(...), ['needs_context' => true]),
             new TwigFunction('ag_column_class', $this->agColumnClass(...)),
         ];
     }
@@ -71,24 +72,26 @@ final class Extension extends AbstractExtension
     }
 
     /**
-     * @param array{grid: GridContext} $context
+     * Prepares the template of a value and its variables: those of the view service and "display", a FieldView.
+     *
+     * @param array{grid: GridContext, view?: GridView} $context
      *
      * @return array{template: string, variables: array<string, mixed>}
      */
     public function agPrepare(array $context, FieldDefinition $field, object $entity): array
     {
         $grid = $context['grid'];
-        $display = $this->fieldDisplay->get($grid)[$field->name];
+        $display = $context['view']->fields[$field->name] ?? $this->fieldViews->create($field, $grid);
         /** @var ViewServiceInterface $service */
-        $service = $this->viewServices->get($display['service']);
+        $service = $this->viewServices->get($display->viewService);
 
         return [
-            'template' => $display['template'],
-            'variables' => $service->prepare($entity, $field, $grid),
+            'template' => $display->template,
+            'variables' => $service->prepare($entity, $field, $grid) + ['display' => $display],
         ];
     }
 
-    public function agRender(AutoGrid $autoGrid): void
+    public function agRender(AutoGrid $autoGrid): string
     {
         if ($autoGrid->getResponse() !== null) {
             throw new RenderException(sprintf(
@@ -97,7 +100,7 @@ final class Extension extends AbstractExtension
             ));
         }
 
-        echo $this->twig->render($autoGrid->getTemplate(), $autoGrid->getContext());
+        return $this->twig->render($autoGrid->getTemplate(), $autoGrid->getContext());
     }
 
     /**
@@ -126,17 +129,26 @@ final class Extension extends AbstractExtension
         return (int) $value;
     }
 
+    /**
+     * @param int $length Greatest length of the text, 0 for the whole text.
+     */
     public function agTruncate(mixed $value, int $length): string
     {
-        return u(strip_tags((string) $value))
-            ->trim()
-            ->truncate($length, '…')
-            ->toString();
+        $text = (string) $value;
+
+        return $length === 0 ? $text : u($text)->trim()->truncate($length, '…')->toString();
     }
 
-    public function agTemplate(string $templateCode): string
+    /**
+     * Returns the template of an area: the one of the entity, otherwise the configured one.
+     *
+     * A template of the entity extends the one of the theme by its path below "view.theme".
+     *
+     * @param array{grid?: GridContext} $context
+     */
+    public function agTemplate(array $context, string $area): string
     {
-        return $this->configurationService->getTemplate($templateCode);
+        return $this->templates->get($area, ($context['grid'] ?? null)?->definition);
     }
 
     public function agColumnClass(FieldDefinition $field, string $area, string $defaultClass = ''): string

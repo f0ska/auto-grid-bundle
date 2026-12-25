@@ -10,50 +10,32 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\Service;
-
-use InvalidArgumentException;
-use Symfony\Component\HttpFoundation\RequestStack;
+namespace F0ska\AutoGridBundle;
 
 /**
+ * Reads the configuration of the bundle.
+ *
  * @internal
  */
-final class ConfigurationService
+final class BundleConfiguration
 {
-    public function __construct(
-        private readonly array $config,
-        private readonly RequestStack $requestStack
-    ) {
+    public function __construct(private readonly array $config)
+    {
     }
 
     /**
      * @param string $area Key below "template" in the configuration, such as "action.grid".
+     *
+     * @return string|null Path as configured, null if the configuration has no template for the area.
      */
-    public function getTemplate(string $area): string
-    {
-        return $this->findTemplate($area)
-            ?? throw new InvalidArgumentException(sprintf('Unknown template area "%s".', $area));
-    }
-
-    /**
-     * Returns null if the configuration has no template for the area.
-     */
-    public function findTemplate(string $area): ?string
+    public function getTemplate(string $area): ?string
     {
         $template = $this->config['template'];
         foreach (explode('.', $area) as $node) {
             $template = $template[$node] ?? null;
         }
-        if (!is_string($template)) {
-            return null;
-        }
 
-        return str_starts_with($template, '@') ? $template : sprintf('%s/%s', $this->getTheme(), $template);
-    }
-
-    public function getFieldTemplate(string $type): string
-    {
-        return $this->getTemplate('field.' . $type);
+        return is_string($template) ? $template : null;
     }
 
     public function getFieldFormat(string $type): string
@@ -108,14 +90,15 @@ final class ConfigurationService
 
     public function getTheme(): string
     {
-        $override = $this->requestStack->getCurrentRequest()->attributes->get('_autogrid_theme');
-        return $override ?? $this->config['template']['theme'];
+        return $this->config['template']['theme'];
     }
 
-    public function getFormThemes(): ?array
+    /**
+     * @return string[]
+     */
+    public function getFormThemes(): array
     {
-        $override = $this->requestStack->getCurrentRequest()->attributes->get('_autogrid_form_themes');
-        return $override ?? $this->config['template']['form_themes'];
+        return $this->config['template']['form_themes'];
     }
 
     public function getDefaultButtonsPositions(): array

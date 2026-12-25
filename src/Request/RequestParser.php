@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Request;
 
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
 final class RequestParser
 {
     public function __construct(
-        private readonly ConfigurationService $configuration,
+        private readonly BundleConfiguration $configuration,
         private readonly PayloadEncoder $encoder
     ) {
     }

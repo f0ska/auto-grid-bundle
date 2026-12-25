@@ -12,8 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Factory;
 
+use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\Exception\RequestException;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -28,7 +28,7 @@ final class GridIdGenerator
 
     public function __construct(
         private readonly RequestStack $requestStack,
-        private readonly ConfigurationService $configuration
+        private readonly BundleConfiguration $configuration
     ) {
     }
 

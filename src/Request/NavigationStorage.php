@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Request;
 
-use F0ska\AutoGridBundle\Service\ConfigurationService;
+use F0ska\AutoGridBundle\BundleConfiguration;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -24,7 +24,7 @@ final class NavigationStorage
 {
     public function __construct(
         private readonly RequestStack $requestStack,
-        private readonly ConfigurationService $configuration
+        private readonly BundleConfiguration $configuration
     ) {
     }
 

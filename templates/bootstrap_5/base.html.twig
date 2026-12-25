@@ -1,29 +1,27 @@
 <div id="{{ grid.containerId }}" class="{{ view.containerClass }} instance-{{ grid.id }}">
     {% block autogrid_header %}
-        {% if view.chrome.title and grid.title is not empty %}
+        {% if not view.isEmbedded and grid.title is not empty %}
             <div class="mb-3 text-center h4 text-secondary">
                 {{ grid.title|trans }}
             </div>
         {% endif %}
     {% endblock %}
     {% block autogrid_before %}
-        {% set autogridBeforeTemplate = grid.definition.templates.before ?? null %}
-        {% if autogridBeforeTemplate is not empty %}
-            {{ include(autogridBeforeTemplate) }}
+        {% if grid.definition.templates.before is defined %}
+            {{ include(grid.definition.templates.before) }}
         {% endif %}
     {% endblock %}
     {% block autogrid %}{% endblock %}
     {% block autogrid_delete_form %}
-        {% if view.deleteActionFormView %}
-            {{ form_start(view.deleteActionFormView) }}
-                {{ form_widget(view.deleteActionFormView._token) }}
-            {{ form_end(view.deleteActionFormView, { render_rest: false }) }}
+        {% if view.deleteForm %}
+            {{ form_start(view.deleteForm) }}
+            {% do view.deleteForm.id.setRendered %}
+            {{ form_end(view.deleteForm) }}
         {% endif %}
     {% endblock %}
     {% block autogrid_after %}
-        {% set autogridAfterTemplate = grid.definition.templates.after ?? null %}
-        {% if autogridAfterTemplate is not empty %}
-            {{ include(autogridAfterTemplate) }}
+        {% if grid.definition.templates.after is defined %}
+            {{ include(grid.definition.templates.after) }}
         {% endif %}
     {% endblock %}
 </div>

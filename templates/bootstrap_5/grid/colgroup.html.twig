@@ -1,15 +1,13 @@
 {% block autogrid_grid_colgroup %}
     <colgroup>
-        {% if view.massActionFormView %}
+        {% if view.massForm %}
             <col class="{{ grid.definition.htmlClasses.massActionColumn|default('') }}">
         {% endif %}
-        {% if grid.fields is not empty %}
-            {% for field in grid.fields %}
-                {% if view.fields[field.name].permissions.grid %}
-                    <col class="{{ ag_column_class(field, 'column') }}">
-                {% endif %}
-            {% endfor %}
+        {% for display in view.fields %}
+            <col class="{{ ag_column_class(display.field, 'column') }}">
+        {% endfor %}
+        {% if view.hasActionColumn %}
+            <col class="{{ grid.definition.htmlClasses.actionColumn|default('') }}">
         {% endif %}
-        <col class="{{ grid.definition.htmlClasses.actionColumn|default('') }}">
     </colgroup>
 {% endblock autogrid_grid_colgroup %}

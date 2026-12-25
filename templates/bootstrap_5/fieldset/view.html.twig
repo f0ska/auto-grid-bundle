@@ -1,6 +1,6 @@
 <div class="container-fluid pt-2">
     <div class="row g-3">
-        {% for fieldset in view.fieldset.defined %}
+        {% for fieldset in view.fieldsets %}
             {% block autogrid_fieldset_view_card %}
                 <div class="col {{ fieldset.class|default('col-12') }}">
                     <section class="h-100 border rounded-3 px-4 py-3">
@@ -28,10 +28,10 @@
                 </div>
             {% endblock %}
         {% endfor %}
-        {% if view.fieldset.not_defined %}
+        {% if view.otherFields %}
             {% block autogrid_fieldset_view_no_fieldset %}
                 <div class="col">
-                    {% for fieldName in view.fieldset.not_defined %}
+                    {% for fieldName in view.otherFields %}
                         {% set field = attribute(grid.fields, fieldName) %}
                         <div class="{{ not loop.first ? 'border-top' }} py-3">
                             <div class="small text-secondary text-uppercase fw-semibold mb-2 letter-spacing-1">

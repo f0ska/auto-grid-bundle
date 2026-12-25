@@ -28,8 +28,8 @@ use F0ska\AutoGridBundle\Request\NavigationStorage;
 use F0ska\AutoGridBundle\Request\RequestParser;
 use F0ska\AutoGridBundle\Request\StateNormalizer;
 use F0ska\AutoGridBundle\Request\StateValidator;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
-use F0ska\AutoGridBundle\Service\ViewService;
+use F0ska\AutoGridBundle\View\GridViewFactory;
+use F0ska\AutoGridBundle\View\TemplateResolver;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,8 +51,8 @@ final class GridLifecycle
         private readonly StateNormalizer $stateNormalizer,
         private readonly StateValidator $stateValidator,
         private readonly GridEventDispatcher $events,
-        private readonly ViewService $viewService,
-        private readonly ConfigurationService $configuration
+        private readonly GridViewFactory $views,
+        private readonly TemplateResolver $templates
     ) {
     }
 
@@ -130,13 +130,9 @@ final class GridLifecycle
         }
 
         $variables = $result->variables + ['grid' => $grid];
-        $variables['view'] ??= $this->viewService->prepareView($variables['grid']);
+        $variables['view'] ??= $this->views->createRecordPage($variables['grid']);
         $autoGrid->setContext($variables);
-        $autoGrid->setTemplate(
-            $grid->definition->templates[$result->template]
-                ?? $this->configuration->findTemplate($result->template)
-                ?? $result->template
-        );
+        $autoGrid->setTemplate($this->templates->find($result->template, $grid->definition) ?? $result->template);
 
         return $autoGrid;
     }
