@@ -16,6 +16,9 @@ f0ska_auto_grid:
 - Tailwind CSS 4 -> also add a `@source` for each directory whose PHP attributes contain CSS classes.
 - Route default `_autogrid_theme` overrides the global theme.
 - Route default `_autogrid_form_themes` overrides the global form themes.
+- A grid takes the width of its parent -> give a parent that takes its width from its content, such as a flex item, a width or `flex-grow`.
+- Bootstrap together with Turbo -> add `:root { scroll-behavior: auto; }` to the application's CSS; otherwise paging and sorting can stop in the middle of the table.
+- Wide table whose row buttons must stay in view -> use the sticky `actionColumnHeader` and `actionColumnValue` classes from `HtmlClass` in `docs/attributes.md` of the installed package.
 - Quote YAML values beginning with `@`.
 - Use a single `@` for a Twig namespace in bundle configuration.
 - A theme such as `autogrid` is a complete directory in the application's `templates/`.
