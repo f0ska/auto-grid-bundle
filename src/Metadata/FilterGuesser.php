@@ -58,6 +58,8 @@ final class FilterGuesser
         Types::TIME_MUTABLE,
         Types::TIME_IMMUTABLE,
         TypesCompatibility::TYPES_DATE_POINT,
+        TypesCompatibility::TYPES_DAY_POINT,
+        TypesCompatibility::TYPES_TIME_POINT,
     ];
 
     public function __construct(
@@ -88,6 +90,8 @@ final class FilterGuesser
         // Whether a value is required depends on the form that contains the filter.
         unset($formOptions['required']);
         if ($mapping === null) {
+            // They apply to a value that is saved, such as the guessed one of a required association.
+            unset($formOptions['constraints']);
             // The choice value of an association is the filter value of the request.
             unset($formOptions['choice_value'], $formOptions['uid_format']);
         }

@@ -14,7 +14,6 @@ namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
-use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
 use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Query\RecordLoader;
@@ -49,7 +48,9 @@ final class MassAction extends AbstractAction
             $code
         );
         if ($ids === []) {
-            throw new GridEntityNotFoundException();
+            throw new GridAccessDeniedException(
+                'Not Allowed: the action is not available for any of the selected records'
+            );
         }
         $event = new MassEvent($code, $ids, $grid);
         $this->events->dispatch($event, MassEvent::EVENT_NAME, $code);

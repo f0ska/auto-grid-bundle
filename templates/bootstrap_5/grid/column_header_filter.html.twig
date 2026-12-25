@@ -2,9 +2,10 @@
 {% set linkClass = grid.definition.htmlClasses.theadLink|default('link-secondary') %}
 {% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('link-primary') %}
 {% block autogrid_grid_column_header_filter %}
-    <span class="dropdown-center">
+    <span class="dropdown-center position-static">
         {% block autogrid_grid_column_header_filter_icon %}
             <a class="{{ display.isFiltered ? linkClassActive : linkClass }}"
+               href="#"
                role="button"
                data-bs-toggle="dropdown"
                aria-expanded="false"

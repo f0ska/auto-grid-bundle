@@ -167,9 +167,7 @@ final class FieldDefinitionBuilder
 
         [$formType, $formOptions] = $this->formGuesser->guessAssociation(
             $metadata->getName(),
-            $name,
-            $target->getName(),
-            $toMany,
+            $metadata->getAssociationMapping($name),
             $explicitType,
             $attributes->get(FormOptions::class)->value ?? []
         );

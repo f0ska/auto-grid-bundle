@@ -1,5 +1,6 @@
 {{ form_start(form) }}
 <div class="container-fluid pt-2">
+    {{ form_errors(form) }}
     <div class="row g-3">
         {% for fieldset in view.fieldsets %}
             {% block autogrid_fieldset_form_card %}

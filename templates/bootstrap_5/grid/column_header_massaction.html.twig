@@ -3,7 +3,7 @@
     <th class="{{ grid.definition.htmlClasses.massActionColumnHeader|default('align-middle') }}">
         {{ form_start(view.massForm) }}
         {% block autogrid_grid_column_header_massaction_dropdown %}
-            <div class="input-group">
+            <div class="input-group position-static">
                 <button type="button"
                         class="btn btn-sm {{ btnClass }} dropdown-toggle"
                         data-bs-toggle="dropdown"

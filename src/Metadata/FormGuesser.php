@@ -15,7 +15,9 @@ namespace F0ska\AutoGridBundle\Metadata;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\FieldMapping;
+use Doctrine\ORM\Mapping\JoinColumnMapping;
 use F0ska\AutoGridBundle\BundleConfiguration;
 use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
@@ -100,7 +102,10 @@ final class FormGuesser
 
         $options = $this->addLength($class, $mapping, $type, $options);
 
-        return [$type, $this->addRequired($class, $mapping, $options)];
+        return [
+            $type,
+            $this->addRequired($class, $mapping->fieldName, (bool) $mapping->nullable, $options, $mapping->type),
+        ];
     }
 
     /**
@@ -112,30 +117,40 @@ final class FormGuesser
      */
     public function guessAssociation(
         string $class,
-        string $property,
-        string $targetClass,
-        bool $toMany,
+        AssociationMapping $mapping,
         ?string $type,
         array $options
     ): array {
+        $entityOptions = ['class' => $mapping->targetEntity, 'multiple' => $mapping->isToMany()];
         if ($type !== null) {
             return [
                 $type,
-                $this->isFormType($type, EntityType::class)
-                    ? $options + ['class' => $targetClass, 'multiple' => $toMany]
-                    : $options,
+                $this->isFormType($type, EntityType::class) ? $options + $entityOptions : $options,
             ];
         }
 
         $guesser = $this->formRegistry->getTypeGuesser();
-        $guess = $guesser?->guessType($class, $property);
-        $options += $guess?->getOptions() ?? ['class' => $targetClass, 'multiple' => $toMany];
-        $required = $guesser?->guessRequired($class, $property);
+        $guess = $guesser?->guessType($class, $mapping->fieldName);
+        $type = $guess?->getType() ?? EntityType::class;
+        $options += $guess?->getOptions() ?? $entityOptions;
+        if ($mapping->isToOneOwningSide()) {
+            $nullable = array_all(
+                $mapping->joinColumns,
+                static fn(JoinColumnMapping $column): bool => $column->nullable !== false
+            );
+            if (!$nullable && count($mapping->joinColumns) > 1) {
+                // The guesser of Symfony reads only a single join column.
+                $options += ['required' => true];
+            }
+
+            return [$type, $this->addRequired($class, $mapping->fieldName, $nullable, $options)];
+        }
+        $required = $guesser?->guessRequired($class, $mapping->fieldName);
         if ($required !== null) {
             $options += ['required' => $required->getValue()];
         }
 
-        return [$guess?->getType() ?? EntityType::class, $options];
+        return [$type, $options];
     }
 
     /**
@@ -255,20 +270,25 @@ final class FormGuesser
      *
      * @return array<string, mixed>
      */
-    private function addRequired(string $class, FieldMapping $mapping, array $options): array
-    {
+    private function addRequired(
+        string $class,
+        string $property,
+        bool $nullable,
+        array $options,
+        ?string $doctrineType = null
+    ): array {
         $isSetByDeveloper = isset($options['required']);
         $options += [
             'required' => (bool) $this->formRegistry
                 ->getTypeGuesser()
-                ?->guessRequired($class, $mapping->fieldName)
+                ?->guessRequired($class, $property)
                 ?->getValue(),
         ];
 
-        if ($mapping->type === Types::BOOLEAN) {
-            return $mapping->nullable ? $options : $this->addConstraint($options, new NotNull());
+        if ($doctrineType === Types::BOOLEAN) {
+            return $nullable ? $options : $this->addConstraint($options, new NotNull());
         }
-        if ($options['required'] && ($isSetByDeveloper || !$mapping->nullable)) {
+        if ($options['required'] && ($isSetByDeveloper || !$nullable)) {
             return $this->addConstraint($options, new NotBlank());
         }
 
