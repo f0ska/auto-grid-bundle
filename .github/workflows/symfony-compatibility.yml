@@ -63,7 +63,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: ctype, iconv, pdo_sqlite
+          extensions: ctype, exif, gd, iconv, pdo_sqlite
           tools: composer:v2
           ini-values: memory_limit=-1
 
