@@ -15,6 +15,7 @@ namespace F0ska\AutoGridBundle\Action;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Event\DeleteEvent;
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
 use F0ska\AutoGridBundle\Exception\GridUserMessageException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Form\EntityFormBuilder;

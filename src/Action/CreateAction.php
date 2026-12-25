@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Event\EntityEvent;
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;

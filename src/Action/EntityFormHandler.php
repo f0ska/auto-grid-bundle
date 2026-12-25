@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
 use F0ska\AutoGridBundle\Event\SaveEvent;
 use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;

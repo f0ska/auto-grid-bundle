@@ -14,6 +14,7 @@ namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Attribute\Entity\ExportAction as ExportAttribute;
 use F0ska\AutoGridBundle\Event\ExportEvent;
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Form\EntityFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;

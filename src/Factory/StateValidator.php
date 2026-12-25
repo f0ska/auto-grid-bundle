@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\Action;
+namespace F0ska\AutoGridBundle\Factory;
 
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;

@@ -10,9 +10,8 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\Action;
+namespace F0ska\AutoGridBundle\Event;
 
-use F0ska\AutoGridBundle\Event\AbstractGridEvent;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
