@@ -1,0 +1,48 @@
+{# The script finds its parts by "data-part" and shows and hides them with "hidden". #}
+{% block autogrid_association_search_widget %}
+    {% set prefix = 'f0ska.autogrid.association_search.' %}
+    <autogrid-association-search class="block min-w-56" data-active-class="bg-indigo-600 text-white"{% if required %} required{% endif %}>
+        {# Holds the value; without the script it is the only visible part. #}
+        {{ form_widget(form) }}
+        <div class="relative" data-part="control" hidden>
+            <div class="flex flex-wrap gap-1.5 not-last:mb-2 has-[>:only-child]:mb-0" data-part="selected">
+                <template>
+                    <span class="inline-flex max-w-full items-center gap-1 rounded-md bg-indigo-50 py-1 pr-1 pl-2 text-sm text-indigo-800 ring-1 ring-indigo-200 ring-inset">
+                        <span class="truncate" data-part="label"></span>
+                        <button type="button" class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-indigo-200/60 focus-visible:outline-2 focus-visible:outline-indigo-600" data-part="remove" aria-label="{{ (prefix ~ 'remove')|trans }}">&times;</button>
+                    </span>
+                </template>
+            </div>
+            <div class="relative">
+                <input type="text" id="{{ id }}_search" class="{{ attr.class|default('') }} block w-full min-w-0 rounded-lg border bg-white py-2 pr-9 pl-3 text-base text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-3 focus:outline-indigo-500/20 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:opacity-60 sm:text-sm {{ valid ? 'border-zinc-300' : 'border-red-500!' }}" data-part="input" autocomplete="off" spellcheck="false"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}_results"
+                       aria-label="{{ field_label(form) }}"
+                       {%- for name in ['aria-describedby', 'aria-invalid'] %}{% if attr[name] is defined %} {{ name }}="{{ attr[name] }}"{% endif %}{% endfor %}
+                       placeholder="{{ placeholder ? placeholder|trans({}, translation_domain ?: null) : 'f0ska.autogrid.placeholder.search'|trans }}">
+                <button type="button" class="absolute top-1/2 right-2 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-base text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-600" data-part="clear" hidden
+                        title="{{ (prefix ~ 'clear')|trans }}" aria-label="{{ (prefix ~ 'clear')|trans }}">&times;</button>
+            </div>
+            <div class="absolute inset-x-0 z-50 mt-1.5 overflow-hidden rounded-lg bg-white text-left text-sm font-normal whitespace-normal text-zinc-700 shadow-xl ring-1 ring-zinc-950/10"
+                 data-part="popup" hidden>
+                <div id="{{ id }}_results" class="max-h-60 overflow-y-auto p-1 has-[>:only-child]:p-0" role="listbox" data-part="results"
+                     aria-label="{{ field_label(form) }}"{% if multiple %} aria-multiselectable="true"{% endif %}>
+                    <template>
+                        <div class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 not-aria-selected:hover:bg-zinc-100 not-aria-selected:hover:text-zinc-900" role="option">
+                            <span class="min-w-0 wrap-break-word" data-part="label"></span>
+                            <span class="shrink-0" data-part="check" aria-hidden="true" hidden>&#10003;</span>
+                        </div>
+                    </template>
+                </div>
+                <div class="text-zinc-500" role="status">
+                    <div class="flex items-center gap-2 px-4 py-2.5" data-part="loading" hidden>
+                        <span class="size-4 animate-spin rounded-full border-2 border-zinc-300 border-t-indigo-600" aria-hidden="true"></span>{{ (prefix ~ 'loading')|trans }}
+                    </div>
+                    <div class="px-4 py-2.5" data-part="empty" hidden>{{ (prefix ~ 'empty')|trans }}</div>
+                    <div class="border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs" data-part="more" hidden>{{ (prefix ~ 'more')|trans }}</div>
+                    <div class="px-4 py-2.5 text-red-700" data-part="error" hidden>{{ (prefix ~ 'error')|trans }}</div>
+                </div>
+            </div>
+        </div>
+    </autogrid-association-search>
+    <script defer src="{{ asset('bundles/f0skaautogrid/association-search.js') }}"></script>
+{% endblock %}

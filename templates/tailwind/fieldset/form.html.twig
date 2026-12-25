@@ -1,0 +1,36 @@
+{{ form_start(form) }}
+{{ form_errors(form) }}
+<div class="grid grid-cols-12 gap-6">
+    {% for fieldset in view.fieldsets %}
+        {% block autogrid_fieldset_form_card %}
+            <section class="rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset sm:p-5 {{ fieldset.class|default('col-span-12') }}">
+                {% block autogrid_fieldset_form_header %}
+                    <h3 class="mb-4 text-base font-semibold text-zinc-900">
+                        {{ fieldset.name|trans }}
+                    </h3>
+                {% endblock %}
+                {% block autogrid_fieldset_form_body %}
+                    <div class="max-w-2xl">
+                        {% for fieldName in fieldset.fields %}
+                            {% if attribute(form, fieldName) is defined %}
+                                {{ form_row(attribute(form, fieldName)) }}
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endblock %}
+            </section>
+        {% endblock %}
+    {% endfor %}
+    {% if view.otherFields %}
+        {% block autogrid_fieldset_form_no_fieldset %}
+            <div class="col-span-12 max-w-2xl sm:px-5">
+                {% for fieldName in view.otherFields %}
+                    {% if attribute(form, fieldName) is defined %}
+                        {{ form_row(attribute(form, fieldName)) }}
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endblock %}
+    {% endif %}
+</div>
+{{ form_end(form) }}

@@ -1,0 +1,41 @@
+<div class="grid grid-cols-12 gap-6">
+    {% for fieldset in view.fieldsets %}
+        {% block autogrid_fieldset_view_card %}
+            <section class="rounded-lg p-4 ring-1 ring-zinc-200 ring-inset sm:p-5 {{ fieldset.class|default('col-span-12') }}">
+                {% block autogrid_fieldset_view_header %}
+                    <h3 class="mb-1 text-base font-semibold text-zinc-900">
+                        {{ fieldset.name|trans }}
+                    </h3>
+                {% endblock %}
+                {% block autogrid_fieldset_view_body %}
+                    <dl class="divide-y divide-zinc-100">
+                        {% for fieldName in fieldset.fields %}
+                            {% set field = attribute(grid.fields, fieldName) %}
+                            <div class="py-3 last:pb-0 sm:grid sm:grid-cols-4 sm:gap-6">
+                                <dt class="font-medium text-zinc-500">{{ field.label|trans }}</dt>
+                                <dd class="mt-1 min-w-0 wrap-break-word text-zinc-900 sm:col-span-3 sm:mt-0">
+                                    {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}
+                                </dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endblock %}
+            </section>
+        {% endblock %}
+    {% endfor %}
+    {% if view.otherFields %}
+        {% block autogrid_fieldset_view_no_fieldset %}
+            <dl class="col-span-12 divide-y divide-zinc-100 px-4 sm:px-5">
+                {% for fieldName in view.otherFields %}
+                    {% set field = attribute(grid.fields, fieldName) %}
+                    <div class="py-3 sm:grid sm:grid-cols-4 sm:gap-6">
+                        <dt class="font-medium text-zinc-500">{{ field.label|trans }}</dt>
+                        <dd class="mt-1 min-w-0 wrap-break-word text-zinc-900 sm:col-span-3 sm:mt-0">
+                            {% set agView = field|ag_prepare(entity) %}{{ include(agView.template, agView.variables) }}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        {% endblock %}
+    {% endif %}
+</div>

@@ -1,0 +1,13 @@
+{% block autogrid_field_text_content %}
+    {% if value is null or value is same as '' %}
+        -
+    {% elseif display.prefix is null and display.suffix is null %}
+        {{ value|ag_truncate(display.truncate) }}
+    {% else %}
+        <span class="{{ display.isInline ? 'whitespace-nowrap' }}">
+            {%- if display.prefix is not null %}<span class="text-zinc-500">{{ display.prefix|trans }}</span>{% endif %}
+            {{- value|ag_truncate(display.truncate) -}}
+            {% if display.suffix is not null %}<span class="text-zinc-500">{{ display.suffix|trans }}</span>{% endif -%}
+        </span>
+    {% endif %}
+{% endblock %}

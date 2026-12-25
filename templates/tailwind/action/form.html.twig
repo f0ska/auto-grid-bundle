@@ -1,0 +1,76 @@
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% block autogrid %}
+    <div class="{{ view.isEmbedded ? '' : ui.card() }}">
+        {% block autogrid_form_header %}
+            {% if not view.isEmbedded %}
+                {% set btnClass = grid.definition.htmlClasses.theadBtn|default(ui.secondary()) %}
+                <div class="{{ ui.bar() }} {{ grid.definition.htmlClasses.thead|default('') }}">
+                    <div class="hidden flex-wrap items-center gap-2 has-[>*]:flex">
+                        {% block autogrid_form_header_back_button %}
+                            {% if ag_granted(grid, 'grid') %}
+                                <a class="{{ ui.button() }} {{ btnClass }}" href="{{ ag_url(grid, 'grid') }}">
+                                    {{ ag_icons.arrow_left() }}{{ 'f0ska.autogrid.button.back'|trans }}
+                                </a>
+                            {% endif %}
+                        {% endblock %}
+                        {% block autogrid_form_header_view_button %}
+                            {% if view.buttons.view and ag_granted(grid, 'view', entity) %}
+                                <a class="{{ ui.button() }} {{ btnClass }}"
+                                   href="{{ ag_url(grid, 'view', {'id': ag_id(grid, entity)}) }}"
+                                >
+                                    {{ ag_icons.view() }}{{ 'f0ska.autogrid.button.view'|trans }}
+                                </a>
+                            {% endif %}
+                        {% endblock %}
+                    </div>
+                    <div class="order-first w-full min-w-0 text-base font-semibold text-zinc-900 sm:order-none sm:w-auto sm:flex-1">
+                        {% block autogrid_form_header_title %}
+                            {{ ('f0ska.autogrid.action.' ~ grid.action)|trans }}
+                            {% if grid.action is not same as 'create' %}
+                                <span class="font-normal break-all text-zinc-500">{{ ag_icons.id() }}{{ ag_id(grid, entity) }}</span>
+                            {% endif %}
+                        {% endblock %}
+                    </div>
+                    <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+                        {% block autogrid_form_header_delete_button %}
+                            {% if view.buttons.delete and ag_granted(grid, 'delete', entity) %}
+                                <button class="{{ ui.button() }} {{ ui.danger() }}"
+                                   type="submit"
+                                   form="{{ view.deleteForm.vars.attr.id }}"
+                                   name="{{ view.deleteForm.id.vars.full_name }}"
+                                   value="{{ ag_id(grid, entity) }}"
+                                   onclick="return confirm('{{ 'f0ska.autogrid.dialog.delete_confirm'|trans }}');"
+                                >
+                                    {{ ag_icons.delete() }}{{ 'f0ska.autogrid.button.delete'|trans }}
+                                </button>
+                            {% endif %}
+                        {% endblock %}
+                        {% block autogrid_form_header_submit_button %}
+                            <button class="{{ ui.button() }} {{ ui.primary() }}" type="submit"
+                                    form="{{ form.vars.attr.id }}">
+                                {{ ag_icons.save() }}{{ 'f0ska.autogrid.button.submit'|trans }}
+                            </button>
+                        {% endblock %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endblock %}
+
+        {% block autogrid_form_body %}
+            <div class="{{ view.isEmbedded ? '' : 'p-4 sm:p-6' }} {{ grid.definition.htmlClasses.tbody|default('') }}">
+                {% block autogrid_form_form %}
+                    {% form_theme form with view.formThemes %}
+                    {% if view.fieldsets %}
+                        {{ include(ag_template('fieldset.form')) }}
+                    {% else %}
+                        <div class="mx-auto max-w-2xl">
+                            {{ form(form) }}
+                        </div>
+                    {% endif %}
+                {% endblock %}
+            </div>
+        {% endblock %}
+    </div>
+{% endblock %}

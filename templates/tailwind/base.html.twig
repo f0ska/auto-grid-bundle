@@ -1,0 +1,27 @@
+<div id="{{ grid.containerId }}" class="{{ view.containerClass }} instance-{{ grid.id }} text-sm text-zinc-700">
+    {% block autogrid_header %}
+        {% if not view.isEmbedded and grid.title is not empty %}
+            <h2 class="mb-4 text-xl font-semibold tracking-tight text-zinc-900">
+                {{ grid.title|trans }}
+            </h2>
+        {% endif %}
+    {% endblock %}
+    {% block autogrid_before %}
+        {% if grid.definition.templates.before is defined %}
+            {{ include(grid.definition.templates.before) }}
+        {% endif %}
+    {% endblock %}
+    {% block autogrid %}{% endblock %}
+    {% block autogrid_delete_form %}
+        {% if view.deleteForm %}
+            {{ form_start(view.deleteForm) }}
+            {% do view.deleteForm.id.setRendered %}
+            {{ form_end(view.deleteForm) }}
+        {% endif %}
+    {% endblock %}
+    {% block autogrid_after %}
+        {% if grid.definition.templates.after is defined %}
+            {{ include(grid.definition.templates.after) }}
+        {% endif %}
+    {% endblock %}
+</div>

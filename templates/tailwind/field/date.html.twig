@@ -1,0 +1,7 @@
+{% block autogrid_field_date_content %}
+    {% if value is null %}
+        -
+    {% else %}
+        <span class="whitespace-nowrap">{{ value.format(display.format) }}</span>
+    {% endif %}
+{% endblock %}

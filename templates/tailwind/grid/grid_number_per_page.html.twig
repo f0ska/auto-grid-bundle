@@ -1,0 +1,23 @@
+{% if view.pagination.limits|length > 1 %}
+    {% import view.theme ~ '/_classes.html.twig' as ui %}
+    {% set btnClass = grid.definition.htmlClasses.tfootBtn|default('text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 aria-[current]:text-zinc-900 aria-[current]:ring-1 aria-[current]:ring-zinc-300 aria-[current]:ring-inset aria-[current]:bg-white') %}
+    {% block autogrid_grid_limit %}
+        <div class="inline-flex items-center gap-2">
+            <span class="text-zinc-500">{{ 'f0ska.autogrid.rows'|trans }}</span>
+            <div class="flex items-center gap-0.5 tabular-nums" role="group">
+            {% for pageLimit, page in view.pagination.limits %}
+                {% if pageLimit == view.pagination.limit %}
+                    {% block autogrid_grid_limit_active %}
+                        <span class="{{ ui.icon_button() }} {{ btnClass }} pointer-events-none" aria-current="true">{{ pageLimit }}</span>
+                    {% endblock %}
+                {% else %}
+                    {% block autogrid_grid_limit_button %}
+                        <a href="{{ ag_url(grid, 'grid', {'limit': pageLimit, 'page': page}) }}"
+                           class="{{ ui.icon_button() }} {{ btnClass }}">{{ pageLimit }}</a>
+                    {% endblock %}
+                {% endif %}
+            {% endfor %}
+            </div>
+        </div>
+    {% endblock %}
+{% endif %}

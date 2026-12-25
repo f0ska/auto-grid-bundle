@@ -1,0 +1,24 @@
+{% block autogrid_grid_column_header_cell %}
+    <th class="{{ ag_column_class(field, 'header', 'px-3 py-2.5 align-middle first:pl-4 last:pr-4 font-medium text-zinc-600') }}">
+        <span class="inline-flex min-h-6 max-w-full min-w-0 items-center gap-1 align-middle">
+            <span class="block min-w-0 truncate" title="{{ field.label|trans }}">
+                {% block autogrid_grid_column_header_label %}
+                    {{ field.label|trans }}
+                {% endblock %}
+            </span>
+
+            <span class="inline-flex shrink-0 items-center empty:hidden">
+                {%- block autogrid_grid_column_header_sort -%}
+                    {%- if display.isSortable -%}
+                        {{- include(ag_template('grid.column_header_sort')) -}}
+                    {%- endif -%}
+                {%- endblock -%}
+                {%- block autogrid_grid_column_header_filter -%}
+                    {%- if display.filterForm -%}
+                        {{- include(ag_template('grid.column_header_filter')) -}}
+                    {%- endif -%}
+                {%- endblock -%}
+            </span>
+        </span>
+    </th>
+{% endblock %}

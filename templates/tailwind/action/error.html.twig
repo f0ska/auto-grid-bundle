@@ -1,0 +1,10 @@
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
+{% block autogrid %}
+    {% block autogrid_error_content %}
+        <div class="flex items-center justify-center gap-3 rounded-xl bg-red-50 px-6 py-8 text-base font-medium text-red-800 ring-1 ring-red-200 ring-inset" role="alert">
+            <span class="text-xl">{{ ag_icons.warning() }}</span>
+            <span>{{ grid.message }}</span>
+        </div>
+    {% endblock %}
+{% endblock %}

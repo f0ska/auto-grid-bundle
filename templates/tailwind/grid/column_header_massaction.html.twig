@@ -1,0 +1,47 @@
+{% import ag_template('icons') as ag_icons %}
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% set btnClass = grid.definition.htmlClasses.theadBtn|default(ui.secondary()) %}
+{% set menuId = view.massForm.vars.attr.id ~ '-menu' %}
+{% block autogrid_grid_column_header_massaction %}
+    <th class="{{ grid.definition.htmlClasses.massActionColumnHeader|default('w-px py-2 pl-4 align-middle') }}">
+        {{ form_start(view.massForm) }}
+        {% block autogrid_grid_column_header_massaction_dropdown %}
+            <button type="button"
+                    class="{{ ui.icon_button() }} {{ btnClass }}"
+                    popovertarget="{{ menuId }}"
+                    title="{{ 'f0ska.autogrid.button.mass_action'|trans }}"
+                    aria-label="{{ 'f0ska.autogrid.button.mass_action'|trans }}"
+            >{{ ag_icons.chevron_down() }}</button>
+            <div id="{{ menuId }}" popover class="{{ ui.menu() }} p-1.5">
+                <ul>
+                    {% block autogrid_grid_column_header_massaction_choices %}
+                        {% for choice in view.massForm.code.vars.choices %}
+                            <li>
+                                <button
+                                    class="{{ ui.menu_item() }}"
+                                    type="submit"
+                                    form="{{ view.massForm.vars.attr.id }}"
+                                    name="{{ field_name(view.massForm.code) }}"
+                                    value="{{ choice.value }}"
+                                >{{ choice.label|trans }}</button>
+                            </li>
+                        {% endfor %}
+                    {% endblock %}
+                    {% block autogrid_grid_column_header_massaction_select_all %}
+                        <li class="mt-1.5 border-t border-zinc-200 pt-1.5">
+                            <label class="{{ ui.menu_item() }}">
+                                <input class="size-4 accent-indigo-600"
+                                       type="checkbox"
+                                       autocomplete="off"
+                                       onchange="document.querySelectorAll('[name={{ ('"' ~ field_name(view.massForm.ids) ~ '[]"')|escape('html_attr') }}]').forEach(checkbox => { checkbox.checked = this.checked; })"
+                                >
+                                {{ 'f0ska.autogrid.action.select_all'|trans }}
+                            </label>
+                        </li>
+                    {% endblock %}
+                </ul>
+            </div>
+        {% endblock %}
+        {{ form_end(view.massForm) }}
+    </th>
+{% endblock %}

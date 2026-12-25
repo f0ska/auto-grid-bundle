@@ -1,0 +1,32 @@
+{% import ag_template('icons') as ag_icons %}
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% set linkClass = grid.definition.htmlClasses.theadLink|default('text-zinc-500 hover:text-zinc-900') %}
+{% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('text-indigo-600') %}
+
+{% block autogrid_grid_column_header_sort %}
+    {% if display.order is null %}
+        {% block autogrid_grid_column_header_sort_none %}
+            <a class="{{ ui.icon_link() }} {{ linkClass }}"
+               href="{{ ag_url(grid, 'grid', {'order': {(field.name): 'asc'}}) }}"
+               title="{{ 'f0ska.autogrid.button.sort'|trans }}"
+               aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
+            >{{ ag_icons.sort_neutral() }}</a>
+        {% endblock %}
+    {% elseif display.order is same as 'asc' %}
+        {% block autogrid_grid_column_header_sort_asc %}
+            <a class="{{ ui.icon_link() }} {{ linkClassActive }}"
+               href="{{ ag_url(grid, 'grid', {'order': {(field.name): 'desc'}}) }}"
+               title="{{ 'f0ska.autogrid.button.sort'|trans }}"
+               aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
+            >{{ ag_icons.sort_asc() }}</a>
+        {% endblock %}
+    {% else %}
+        {% block autogrid_grid_column_header_sort_desc %}
+            <a class="{{ ui.icon_link() }} {{ linkClassActive }}"
+               href="{{ ag_url(grid, 'grid', {'order': {(field.name): null}}) }}"
+               title="{{ 'f0ska.autogrid.button.sort'|trans }}"
+               aria-label="{{ 'f0ska.autogrid.button.sort'|trans }}"
+            >{{ ag_icons.sort_desc() }}</a>
+        {% endblock %}
+    {% endif %}
+{% endblock %}
