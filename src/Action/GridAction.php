@@ -18,6 +18,9 @@ use F0ska\AutoGridBundle\Query\GridQueryFactory;
 use F0ska\AutoGridBundle\View\GridViewFactory;
 use F0ska\AutoGridBundle\View\Pagination;
 
+/**
+ * @internal
+ */
 final class GridAction extends AbstractAction
 {
     public function __construct(

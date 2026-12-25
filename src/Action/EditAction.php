@@ -16,6 +16,9 @@ use F0ska\AutoGridBundle\Event\EntityEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * @internal
+ */
 final class EditAction extends AbstractEntityAction
 {
     public function __construct(

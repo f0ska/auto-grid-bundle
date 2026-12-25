@@ -30,6 +30,8 @@ use function Symfony\Component\String\u;
  * Creates the queries on the records of a grid.
  *
  * The root alias is the class name of the entity in camel case.
+ *
+ * @internal
  */
 final class GridQueryFactory
 {
@@ -72,8 +74,6 @@ final class GridQueryFactory
 
     /**
      * Selects the records that the grid shows on all its pages, for count() and loadPage().
-     *
-     * @internal
      */
     public function createUnorderedBuilder(GridContext $grid): RecordQueryBuilder
     {
@@ -88,9 +88,6 @@ final class GridQueryFactory
         return $builder;
     }
 
-    /**
-     * @internal
-     */
     public function count(RecordQueryBuilder $builder): int
     {
         // No join of the query multiplies its records.
@@ -99,8 +96,6 @@ final class GridQueryFactory
 
     /**
      * @return list<object>
-     *
-     * @internal
      */
     public function loadPage(RecordQueryBuilder $builder, GridContext $grid, int $page, int $limit): array
     {

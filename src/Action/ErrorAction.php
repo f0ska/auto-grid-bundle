@@ -16,6 +16,9 @@ use F0ska\AutoGridBundle\Event\ErrorEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\View\GridViewFactory;
 
+/**
+ * @internal
+ */
 final class ErrorAction extends AbstractAction
 {
     public function __construct(

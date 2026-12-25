@@ -33,6 +33,9 @@ use Twig\TwigFunction;
 
 use function Symfony\Component\String\u;
 
+/**
+ * @internal
+ */
 final class Extension extends AbstractExtension
 {
     public function __construct(

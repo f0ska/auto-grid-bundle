@@ -21,6 +21,8 @@ use F0ska\AutoGridBundle\Grid\GridContext;
 
 /**
  * Loads single records inside the scope of a grid; the filter and the search of the request do not matter.
+ *
+ * @internal
  */
 final class RecordLoader
 {
@@ -62,8 +64,6 @@ final class RecordLoader
      * @return list<mixed> In the given order, as the PHP type of the identifier.
      *
      * @throws InvalidGridParameterException if an id is malformed
-     *
-     * @internal
      */
     public function findGrantedIdentifiers(GridContext $grid, array $ids, string ...$actions): array
     {

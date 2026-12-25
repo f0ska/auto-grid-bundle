@@ -36,7 +36,6 @@ use F0ska\AutoGridBundle\Attribute\EntityField\VirtualColumn;
 use F0ska\AutoGridBundle\Attribute\Permission;
 use F0ska\AutoGridBundle\Attribute\Permission\DisallowFieldsByDefault;
 use F0ska\AutoGridBundle\BundleConfiguration;
-use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\AssociationTarget;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use F0ska\AutoGridBundle\Definition\FieldDefinition;
@@ -45,6 +44,9 @@ use F0ska\AutoGridBundle\Exception\InvalidDefinitionException;
 use ReflectionAttribute;
 use ReflectionClass;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Bridge\Doctrine\Types\DatePointType;
+use Symfony\Bridge\Doctrine\Types\DayPointType;
+use Symfony\Bridge\Doctrine\Types\TimePointType;
 
 use function Symfony\Component\String\u;
 
@@ -56,18 +58,18 @@ use function Symfony\Component\String\u;
 final class FieldDefinitionBuilder
 {
     private const array FORMATS = [
-        Types::DATE_MUTABLE                  => 'date',
-        Types::DATE_IMMUTABLE                => 'date',
-        Types::DATEINTERVAL                  => 'interval',
-        Types::DATETIME_MUTABLE              => 'datetime',
-        Types::DATETIME_IMMUTABLE            => 'datetime',
-        Types::DATETIMETZ_MUTABLE            => 'datetime',
-        Types::DATETIMETZ_IMMUTABLE          => 'datetime',
-        Types::TIME_MUTABLE                  => 'time',
-        Types::TIME_IMMUTABLE                => 'time',
-        TypesCompatibility::TYPES_DATE_POINT => 'datetime',
-        TypesCompatibility::TYPES_DAY_POINT  => 'date',
-        TypesCompatibility::TYPES_TIME_POINT => 'time',
+        Types::DATE_MUTABLE         => 'date',
+        Types::DATE_IMMUTABLE       => 'date',
+        Types::DATEINTERVAL         => 'interval',
+        Types::DATETIME_MUTABLE     => 'datetime',
+        Types::DATETIME_IMMUTABLE   => 'datetime',
+        Types::DATETIMETZ_MUTABLE   => 'datetime',
+        Types::DATETIMETZ_IMMUTABLE => 'datetime',
+        Types::TIME_MUTABLE         => 'time',
+        Types::TIME_IMMUTABLE       => 'time',
+        DatePointType::NAME         => 'datetime',
+        DayPointType::NAME          => 'date',
+        TimePointType::NAME         => 'time',
     ];
 
     public function __construct(

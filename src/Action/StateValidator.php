@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace F0ska\AutoGridBundle\Request;
+namespace F0ska\AutoGridBundle\Action;
 
 use Doctrine\ORM\EntityManagerInterface;
 use F0ska\AutoGridBundle\Access\GridAccess;
@@ -21,6 +21,7 @@ use F0ska\AutoGridBundle\Query\Filter\AssociationCondition;
 use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\InCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
+use F0ska\AutoGridBundle\Request\StateNormalizer;
 
 /**
  * Checks that the fields named in the state of a grid support their use and that the user may use them.

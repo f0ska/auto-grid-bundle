@@ -16,7 +16,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\FieldMapping;
 use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
 use F0ska\AutoGridBundle\BundleConfiguration;
-use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\FilterDefinition;
 use F0ska\AutoGridBundle\Query\Filter\AssociationCondition;
 use F0ska\AutoGridBundle\Query\Filter\ContainsCondition;
@@ -24,6 +23,9 @@ use F0ska\AutoGridBundle\Query\Filter\ExactCondition;
 use F0ska\AutoGridBundle\Query\Filter\InCondition;
 use F0ska\AutoGridBundle\Query\Filter\RangeCondition;
 use F0ska\AutoGridBundle\Query\Filter\StartsWithCondition;
+use Symfony\Bridge\Doctrine\Types\DatePointType;
+use Symfony\Bridge\Doctrine\Types\DayPointType;
+use Symfony\Bridge\Doctrine\Types\TimePointType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -57,9 +59,9 @@ final class FilterGuesser
         Types::DATETIMETZ_IMMUTABLE,
         Types::TIME_MUTABLE,
         Types::TIME_IMMUTABLE,
-        TypesCompatibility::TYPES_DATE_POINT,
-        TypesCompatibility::TYPES_DAY_POINT,
-        TypesCompatibility::TYPES_TIME_POINT,
+        DatePointType::NAME,
+        DayPointType::NAME,
+        TimePointType::NAME,
     ];
 
     public function __construct(
@@ -153,10 +155,10 @@ final class FilterGuesser
             Types::TEXT,
             Types::JSON,
             Types::SIMPLE_ARRAY,
-            TypesCompatibility::TYPES_ARRAY,
-            TypesCompatibility::TYPES_OBJECT => ContainsCondition::class,
-            Types::STRING                    => StartsWithCondition::class,
-            default                          => ExactCondition::class,
+            'array',
+            'object'      => ContainsCondition::class,
+            Types::STRING => StartsWithCondition::class,
+            default       => ExactCondition::class,
         };
     }
 

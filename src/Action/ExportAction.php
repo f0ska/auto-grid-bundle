@@ -23,6 +23,9 @@ use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
+/**
+ * @internal
+ */
 final class ExportAction extends AbstractAction
 {
     public function __construct(

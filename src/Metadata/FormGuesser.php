@@ -19,10 +19,12 @@ use Doctrine\ORM\Mapping\AssociationMapping;
 use Doctrine\ORM\Mapping\FieldMapping;
 use Doctrine\ORM\Mapping\JoinColumnMapping;
 use F0ska\AutoGridBundle\BundleConfiguration;
-use F0ska\AutoGridBundle\DBAL\TypesCompatibility;
 use F0ska\AutoGridBundle\Definition\EntityIdentifier;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Bridge\Doctrine\Types\AbstractUidType;
+use Symfony\Bridge\Doctrine\Types\DatePointType;
+use Symfony\Bridge\Doctrine\Types\DayPointType;
+use Symfony\Bridge\Doctrine\Types\TimePointType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
@@ -47,9 +49,9 @@ final class FormGuesser
 {
     /** Types that the guessers of Symfony treat as plain text. */
     private const array DATE_POINT_FORM_TYPES = [
-        TypesCompatibility::TYPES_DATE_POINT => DateTimeType::class,
-        TypesCompatibility::TYPES_DAY_POINT  => DateType::class,
-        TypesCompatibility::TYPES_TIME_POINT => TimeType::class,
+        DatePointType::NAME => DateTimeType::class,
+        DayPointType::NAME  => DateType::class,
+        TimePointType::NAME => TimeType::class,
     ];
 
     /** Types of keys that a query finds by their text. */

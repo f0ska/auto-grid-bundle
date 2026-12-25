@@ -14,6 +14,9 @@ namespace F0ska\AutoGridBundle\Request;
 
 use F0ska\AutoGridBundle\Grid\GridContext;
 
+/**
+ * @internal
+ */
 final class PageParameter implements ActionParameterInterface
 {
     use PositiveIntegerTrait;

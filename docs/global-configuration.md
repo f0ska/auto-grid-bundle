@@ -1,8 +1,8 @@
-[Home](../README.md) | [Installation](./installation.md) | **Configuration** | [Attributes](./attributes.md) | [Optional Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md)
+[Home](../README.md) | [Installation](./installation.md) | **Configuration** | [Attributes](./attributes.md) | [Fields](./fields.md) | [Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md) | [Migration to 3.0](./migration.md)
 
 # Global Configuration
 
-AutoGrid is highly configurable via a standard Symfony YAML configuration. To change default settings, create `config/packages/f0ska_auto_grid.yaml`.
+All settings are optional. To change one, create `config/packages/f0ska_auto_grid.yaml` with the keys that you need.
 
 ## Default Configuration Reference
 
@@ -10,24 +10,23 @@ AutoGrid is highly configurable via a standard Symfony YAML configuration. To ch
 # config/packages/f0ska_auto_grid.yaml
 f0ska_auto_grid:
 
-    # --- Template Configuration ---
+    # --- Templates ---
     template:
-        theme: '@F0skaAutoGrid/bootstrap_5' # Main theme for the grid.
-        base: 'base.html.twig'               # Your app's base template.
-        icons: '@F0skaAutoGrid/_icons.html.twig' # Icon set template.
-        form_themes:
+        theme: '@F0skaAutoGrid/bootstrap_5'      # Or '@F0skaAutoGrid/tailwind', or a directory of your own.
+        base: 'base.html.twig'                   # Frame around every page of a grid, inside the theme.
+        icons: '@F0skaAutoGrid/_icons.html.twig' # Macros of the icons.
+        form_themes:                             # For Tailwind: '@F0skaAutoGrid/tailwind/form/layout.html.twig'.
             - 'bootstrap_5_layout.html.twig'
 
-        # Templates for core actions
+        # Pages
         action:
             grid: 'action/grid.html.twig'
             form: 'action/form.html.twig'
             view: 'action/view.html.twig'
             error: 'action/error.html.twig'
 
-        # Templates for different field types in "view" mode
+        # Values in a cell and on the page of a record
         field:
-            debug: 'field/debug.html.twig'
             text: 'field/text.html.twig'
             date: 'field/date.html.twig'
             choice: 'field/choice.html.twig'
@@ -37,12 +36,16 @@ f0ska_auto_grid:
             ascii_string: 'field/ascii.html.twig'
             binary: 'field/binary.html.twig'
 
-        # Templates for fieldsets
+        # Groups of fields
         fieldset:
             view: 'fieldset/view.html.twig'
             form: 'fieldset/form.html.twig'
 
-        # Templates for individual grid components
+        # Form fields
+        form:
+            association_search: 'form/association_search.html.twig'
+
+        # Parts of the list
         grid:
             advanced_filter: 'grid/advanced_filter.html.twig'
             advanced_filter_fields: 'grid/advanced_filter_fields.html.twig'
@@ -60,53 +63,62 @@ f0ska_auto_grid:
             row_class: 'grid/row_class.html.twig'
             search: 'grid/search.html.twig'
 
-    # --- View & Display Settings ---
+    # --- Display ---
     view:
-        friendly_id: 'autogrid'       # Container ID, class, and link fragment.
-        show_entity_title: true       # Display a default title in the AutoGrid header.
+        friendly_id: 'autogrid'       # Id, class and link fragment of the element around a grid.
+        show_entity_title: true       # Show a title made from the class name if the entity has no #[Title].
         field_formats:
             date: 'Y-m-d'
             time: 'H:i'
             datetime: 'Y-m-d H:i'
             interval: '%%Yy, %%mm, %%dd'
 
-    # --- Grid Behavior ---
+    # --- List ---
     grid:
-        truncate_text: 55             # Max cell content length. Set to 0 to disable.
+        truncate_text: 55             # Maximum length of a text in a cell; 0 shows the whole text.
         pagination_limits: [10, 50, 100]
 
-    # --- Default Button Visibility ---
+    # --- Buttons ---
     buttons:
         view: { display_in_grid: true, display_in_edit: true }
         edit: { display_in_grid: true, display_in_view: true }
         delete: { display_in_grid: true, display_in_view: true, display_in_edit: true }
 
-    # --- Request Parameter Settings ---
+    # --- URL parameters ---
     request:
-        single_parameter_mode: false  # Encode all parameters into one URL param.
+        single_parameter_mode: false  # Put the whole state of a grid into one encoded parameter.
         single_parameter_code: '_ag'
         parameter_codes:
             id: 'agId'
             action: 'agAction'
             params: 'agParams'
 
-    # --- Session Settings ---
+    # --- Session ---
     session:
-        store_navigation: true        # Remember filters/sort when navigating away.
+        store_navigation: true        # Remember page, filter and order of a grid until the user returns.
 
-    # --- Form Behavior ---
+    # --- Forms ---
     form:
-        default_boolean_as_select: false # Use select box for booleans.
-        default_date_filter_range: true  # Use from/to range for date filters.
+        default_boolean_as_select: false # Use a select box for booleans.
+        default_date_filter_range: true  # Filter dates and times by "from" and "to".
         relation_label_candidates: [title, label, name, code, subject, model, sku]
 ```
 
-## Route Parameters
-Override global settings on a per-route basis in your routing config:
+Notes:
 
-- `_autogrid_theme`: Overrides the global `template.theme`.
-- `_autogrid_form_themes`: Overrides the global `template.form_themes`.
+- A template path that starts with `@` is used as it is. Any other path is looked up inside the theme, so `grid/search.html.twig` is `@F0skaAutoGrid/bootstrap_5/grid/search.html.twig` in the default theme.
+- `pagination_limits`: the first number is the default page size.
+- `relation_label_candidates`: the first property that an associated entity has is its label. See [labels of associations](./fields.md#labels).
+
+## Route Defaults
+
+Two settings can differ by route. Set them as defaults of the route:
+
+- `_autogrid_theme` replaces `template.theme`.
+- `_autogrid_form_themes` replaces `template.form_themes`.
+
+See [choosing a theme](./templates.md#choose-a-theme) for an example.
 
 ---
 
-[Attributes](./attributes.md) | [Templates](./templates.md) | [Customization](./customization.md)
+[Home](../README.md) | [Installation](./installation.md) | **Configuration** | [Attributes](./attributes.md) | [Fields](./fields.md) | [Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md) | [Migration to 3.0](./migration.md)

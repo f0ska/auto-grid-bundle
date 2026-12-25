@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * Chooses the page to show after a record was saved.
+ *
+ * @internal
  */
 final class SaveRedirect
 {

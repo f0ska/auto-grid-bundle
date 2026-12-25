@@ -26,6 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Answers the search field of an association with the matching choices.
+ *
+ * @internal
  */
 final class AssociationSearchAction extends AbstractAction
 {

@@ -21,6 +21,8 @@ use Stringable;
 
 /**
  * Filter values by field name, as texts or lists of texts.
+ *
+ * @internal
  */
 final class FilterParameter implements ActionParameterInterface
 {

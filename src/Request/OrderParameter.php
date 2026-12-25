@@ -17,6 +17,8 @@ use F0ska\AutoGridBundle\Grid\GridContext;
 
 /**
  * Directions by field name; null as a direction removes the field from the order in a URL.
+ *
+ * @internal
  */
 final class OrderParameter implements ActionParameterInterface
 {

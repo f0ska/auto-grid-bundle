@@ -15,6 +15,9 @@ namespace F0ska\AutoGridBundle\Request;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Grid\GridContext;
 
+/**
+ * @internal
+ */
 final class RedirectParameter implements ActionParameterInterface
 {
     public function normalize(mixed $value, GridContext $grid): string

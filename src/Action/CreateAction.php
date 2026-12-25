@@ -17,6 +17,9 @@ use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 
+/**
+ * @internal
+ */
 final class CreateAction extends AbstractAction
 {
     public function __construct(

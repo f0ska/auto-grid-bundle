@@ -21,6 +21,9 @@ use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
+/**
+ * @internal
+ */
 final class DeleteAction extends AbstractEntityAction
 {
     public function __construct(

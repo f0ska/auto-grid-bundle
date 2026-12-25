@@ -18,6 +18,8 @@ use F0ska\AutoGridBundle\Grid\GridContext;
 
 /**
  * Identifier of a record in its string form; the controller may also give the record or the value itself.
+ *
+ * @internal
  */
 final class IdParameter implements ActionParameterInterface
 {

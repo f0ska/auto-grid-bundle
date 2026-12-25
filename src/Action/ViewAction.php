@@ -15,6 +15,9 @@ namespace F0ska\AutoGridBundle\Action;
 use F0ska\AutoGridBundle\Event\EntityEvent;
 use F0ska\AutoGridBundle\Grid\GridContext;
 
+/**
+ * @internal
+ */
 final class ViewAction extends AbstractEntityAction
 {
     public function __construct(private readonly GridEventDispatcher $events)

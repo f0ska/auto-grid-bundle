@@ -33,6 +33,8 @@ use WeakMap;
 
 /**
  * Decides what the user may do with the actions, records and fields of a grid.
+ *
+ * @internal
  */
 final class GridAccess
 {

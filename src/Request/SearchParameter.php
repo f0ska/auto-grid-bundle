@@ -17,6 +17,8 @@ use F0ska\AutoGridBundle\Grid\GridContext;
 
 /**
  * Search term and the search fields that the user chose.
+ *
+ * @internal
  */
 final class SearchParameter implements ActionParameterInterface
 {
