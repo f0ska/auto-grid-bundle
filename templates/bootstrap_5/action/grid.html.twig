@@ -1,12 +1,28 @@
 {% extends ag_template('base') %}
 {% import ag_template('icons') as ag_icons %}
 {% block autogrid %}
+    <style>
+        /* The button to the top is visible while the top of the table is out of view; without support it always is. */
+        @supports (animation-timeline: view()) {
+            .autogrid-to-top {
+                visibility: hidden;
+                animation: autogrid-to-top 1ms linear both;
+                animation-timeline: --autogrid-table;
+                animation-range: exit-crossing 0% exit-crossing 1%;
+            }
+
+            @keyframes autogrid-to-top {
+                from { visibility: hidden; }
+                1%, to { visibility: visible; }
+            }
+        }
+    </style>
     <div class="d-flex flex-wrap align-items-center mb-3" style="column-gap: 1rem; row-gap: 0.25rem;">
         {{ include(ag_template('grid.search')) }}
         {{ include(ag_template('grid.advanced_filter')) }}
     </div>
     {# 100cqw is the width of this element: the visible part of a wide table, which scrolls in the element below. #}
-    <div style="container-type: inline-size;">
+    <div style="container-type: inline-size; view-timeline: --autogrid-table block;">
         {# The menus of the header have no positioned parent inside this element, so it does not cut them off. #}
         <div class="table-responsive">
             <table class="table table-hover table-striped {{ grid.definition.htmlClasses.table|default('') }}">
@@ -36,20 +52,20 @@
                             {# Stays in view while a wide table scrolls. #}
                             <div class="container-fluid mx-0 py-2 position-sticky start-0" style="width: 100cqw;">
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                    <div class="small text-body-secondary fw-semibold">
-                                        {{ 'f0ska.autogrid.total'|trans }}: <span class="text-body">{{ view.pagination.count }}</span>
+                                    <div class="d-flex align-items-center gap-1 small text-body-secondary fw-semibold">
+                                        <span>{{ 'f0ska.autogrid.total'|trans }}: <span class="text-body">{{ view.pagination.count }}</span></span>
+                                        {% if not view.isEmbedded %}
+                                            <a class="autogrid-to-top btn btn-sm border-0 {{ grid.definition.htmlClasses.tfootBtn|default('btn-outline-secondary') }}"
+                                               href="#{{ grid.containerId }}"
+                                               data-turbo="false"
+                                            >{{ ag_icons.arrow_up() }}</a>
+                                        {% endif %}
                                     </div>
                                     <div class="d-flex justify-content-center flex-grow-1">
                                         {{ include(ag_template('grid.grid_pagination')) }}
                                     </div>
                                     <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
                                         {{ include(ag_template('grid.grid_number_per_page')) }}
-                                        {% if not view.isEmbedded %}
-                                            <a class="btn btn-sm {{ grid.definition.htmlClasses.tfootBtn|default('btn-outline-secondary') }}"
-                                               href="#{{ grid.containerId }}"
-                                               data-turbo="false"
-                                             >{{ ag_icons.arrow_up() }}</a>
-                                        {% endif %}
                                     </div>
                                 </div>
                             </div>

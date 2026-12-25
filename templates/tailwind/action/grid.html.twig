@@ -2,12 +2,28 @@
 {% import ag_template('icons') as ag_icons %}
 {% import view.theme ~ '/_classes.html.twig' as ui %}
 {% block autogrid %}
+    <style>
+        /* The button to the top is visible while the top of the table is out of view; without support it always is. */
+        @supports (animation-timeline: view()) {
+            .autogrid-to-top {
+                visibility: hidden;
+                animation: autogrid-to-top 1ms linear both;
+                animation-timeline: --autogrid-table;
+                animation-range: exit-crossing 0% exit-crossing 1%;
+            }
+
+            @keyframes autogrid-to-top {
+                from { visibility: hidden; }
+                1%, to { visibility: visible; }
+            }
+        }
+    </style>
     {% set hasToolbar = view.searchForm or (view.advancedFilterForm and view.advancedFilterDisplay == 'inline') %}
     <div class="{{ hasToolbar ? 'mb-4 flex flex-wrap items-start gap-x-3 gap-y-2' }}">
         {{ include(ag_template('grid.search')) }}
         {{ include(ag_template('grid.advanced_filter')) }}
     </div>
-    <div class="{{ ui.card() }}">
+    <div class="{{ ui.card() }}" style="view-timeline: --autogrid-table block;">
         {# A wide table scrolls here. Its menus are popovers, which this element does not cut off. #}
         <div class="@container overflow-x-auto">
             <table class="w-full {{ grid.definition.htmlClasses.table|default('') }}">
@@ -36,18 +52,18 @@
                         <td colspan="{{ view.columnCount }}">
                             {# Stays in view while a wide table scrolls. #}
                             <div class="sticky left-0 flex w-[100cqw] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5">
-                                <div class="text-zinc-500">
-                                    {{ 'f0ska.autogrid.total'|trans }}: <span class="font-medium text-zinc-900 tabular-nums">{{ view.pagination.count }}</span>
-                                </div>
-                                {{ include(ag_template('grid.grid_pagination')) }}
-                                <div class="flex items-center gap-2">
-                                    {{ include(ag_template('grid.grid_number_per_page')) }}
+                                <div class="flex items-center gap-1 text-zinc-500">
+                                    <span>{{ 'f0ska.autogrid.total'|trans }}: <span class="font-medium text-zinc-900 tabular-nums">{{ view.pagination.count }}</span></span>
                                     {% if not view.isEmbedded %}
-                                        <a class="{{ ui.icon_button() }} {{ grid.definition.htmlClasses.tfootBtn|default(ui.quiet()) }}"
+                                        <a class="autogrid-to-top {{ ui.icon_button() }} {{ grid.definition.htmlClasses.tfootBtn|default(ui.quiet()) }}"
                                            href="#{{ grid.containerId }}"
                                            data-turbo="false"
                                         >{{ ag_icons.arrow_up() }}</a>
                                     {% endif %}
+                                </div>
+                                {{ include(ag_template('grid.grid_pagination')) }}
+                                <div class="flex items-center gap-2">
+                                    {{ include(ag_template('grid.grid_number_per_page')) }}
                                 </div>
                             </div>
                         </td>
