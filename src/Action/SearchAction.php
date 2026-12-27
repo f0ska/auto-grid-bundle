@@ -17,7 +17,6 @@ use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
 use F0ska\AutoGridBundle\Form\SearchFormBuilder;
 use F0ska\AutoGridBundle\Grid\GridContext;
 use F0ska\AutoGridBundle\Request\GridUrlGenerator;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -64,10 +63,10 @@ final class SearchAction extends AbstractAction
 
     private function getFirstFormErrorMessage(FormInterface $form): string
     {
-        $error = $form->getErrors(true)->current();
+        $errors = $form->getErrors(true);
 
-        return $error instanceof FormError
-            ? $error->getMessage()
+        return $errors->count() > 0
+            ? $errors->current()->getMessage()
             : 'Invalid request parameter: invalid search form submission';
     }
 }
