@@ -1,0 +1,15 @@
+{% block autogrid_field_choice_content %}
+    {% if labels is empty %}
+        -
+    {% elseif display.isInline %}
+        {{ labels|join(', ')|ag_truncate(display.truncate) }}
+    {% elseif labels|length > 1 %}
+        <ul class="list-disc space-y-1 pl-4 marker:text-zinc-400">
+            {% for item in labels %}
+                <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        {{ labels|first }}
+    {% endif %}
+{% endblock %}

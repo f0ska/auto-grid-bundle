@@ -12,36 +12,39 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Component\Form\FormInterface;
+use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
+use F0ska\AutoGridBundle\Form\FilterFormBuilder;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-class AdvancedFilterAction extends AbstractAction
+/**
+ * @internal
+ */
+final class AdvancedFilterAction extends AbstractAction
 {
-    public function __construct(private readonly RequestStack $requestStack)
-    {
+    public function __construct(
+        private readonly FilterFormBuilder $formBuilder,
+        private readonly RequestStack $requestStack,
+        private readonly GridUrlGenerator $urlGenerator
+    ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): RedirectResponse
     {
+        $form = $this->formBuilder->buildAdvancedFilterForm($grid) ?? throw new GridAccessDeniedException(
+            'The advanced filter is not available.'
+        );
+        $form->handleRequest($this->requestStack->getCurrentRequest());
+
         $filter = [];
-        $request = $this->requestStack->getCurrentRequest();
-        $form = $parameters->view->advancedFilterForm;
-        $form->handleRequest($request);
         if ($form->isSubmitted()) {
-            $filter = $this->getFilter($form);
+            foreach ($form->all() as $field) {
+                $filter[$field->getName()] = $field->getViewData();
+            }
         }
-        $autoGrid->setResponse(new RedirectResponse($parameters->actionUrl('grid', ['filter' => $filter])));
-    }
 
-    private function getFilter(FormInterface $form): array
-    {
-        $filter = [];
-        foreach ($form->all() as $item) {
-            $filter[$item->getName()] = $item->getViewData();
-        }
-        return $filter;
+        return new RedirectResponse($this->urlGenerator->generate($grid, 'grid', ['filter' => $filter]));
     }
 }

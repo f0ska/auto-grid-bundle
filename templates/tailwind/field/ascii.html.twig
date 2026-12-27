@@ -1,0 +1,7 @@
+{% block autogrid_field_ascii_content %}
+    {% if value is null or value is same as '' %}
+        -
+    {% else %}
+        {{ value|convert_encoding('ASCII', 'UTF-8')|ag_truncate(display.truncate) }}
+    {% endif %}
+{% endblock %}

@@ -13,39 +13,20 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
-class ActionButtonDisplay extends AbstractAttribute
+class ActionButtonDisplay implements AttributeInterface
 {
     /**
      * @param string $buttonAction "view", "edit", "delete".
-     * @param bool|null $displayOnGrid
-     * @param bool|null $displayOnCreate
-     * @param bool|null $displayOnEdit
-     * @param bool|null $displayOnView
      */
     public function __construct(
-        string $buttonAction,
-        ?bool $displayOnGrid = null,
-        ?bool $displayOnCreate = null,
-        ?bool $displayOnEdit = null,
-        ?bool $displayOnView = null
+        public readonly string $buttonAction,
+        public readonly ?bool $displayOnGrid = null,
+        public readonly ?bool $displayOnCreate = null,
+        public readonly ?bool $displayOnEdit = null,
+        public readonly ?bool $displayOnView = null
     ) {
-        $value = [
-            $buttonAction => array_filter([
-                'display_in_grid' => $displayOnGrid,
-                'display_in_create' => $displayOnCreate,
-                'display_in_edit' => $displayOnEdit,
-                'display_in_view' => $displayOnView,
-            ], fn ($v) => $v !== null)
-        ];
-
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'button';
     }
 }

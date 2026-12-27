@@ -1,0 +1,15 @@
+{% block autogrid_grid_column_value_massaction %}
+    <td class="{{ grid.definition.htmlClasses.massActionColumnValue|default('w-px py-2 pl-4 align-middle') }}">
+        {% block autogrid_grid_column_value_massaction_checkbox %}
+            <label class="flex size-8 cursor-pointer items-center justify-center">
+                <input type="checkbox"
+                       autocomplete="off"
+                       name="{{ field_name(view.massForm.ids) }}[]"
+                       class="mass-ids-{{ grid.id }} size-4 accent-indigo-600"
+                       form="{{ view.massForm.vars.attr.id }}"
+                       value="{{ ag_id(grid, entity) }}"
+                >
+            </label>
+        {% endblock %}
+    </td>
+{% endblock %}

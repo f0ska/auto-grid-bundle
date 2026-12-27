@@ -12,16 +12,23 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Access\RestrictableActionInterface;
+use F0ska\AutoGridBundle\Exception\GridException;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use Symfony\Component\HttpFoundation\Response;
 
-interface ActionInterface
+/**
+ * Action of a grid; its code is the key of its tag "autogrid.action" or the index of #[AsTaggedItem].
+ */
+interface ActionInterface extends RestrictableActionInterface
 {
-    public function getCode(): string;
+    /**
+     * @throws GridException to show an error page with the message
+     */
+    public function execute(GridContext $grid): Response|ActionTemplate;
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void;
-
-    public function isRestrictable(): bool;
-
+    /**
+     * Whether a request without the id of a record is an error.
+     */
     public function isIdRequired(): bool;
 }

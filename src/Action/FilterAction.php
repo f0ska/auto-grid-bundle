@@ -12,27 +12,36 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Form\FilterFormBuilder;
+use F0ska\AutoGridBundle\Form\GridFormFactory;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-class FilterAction extends AbstractAction
+/**
+ * @internal
+ */
+final class FilterAction extends AbstractAction
 {
-    public function __construct(private readonly RequestStack $requestStack)
-    {
+    public function __construct(
+        private readonly FilterFormBuilder $formBuilder,
+        private readonly RequestStack $requestStack,
+        private readonly GridUrlGenerator $urlGenerator
+    ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $filter = [];
         $request = $this->requestStack->getCurrentRequest();
-        foreach ($parameters->view->filterForms as $fieldName => $form) {
-            $form->handleRequest($request);
-            if ($form->isSubmitted()) {
-                $filter[$fieldName] = $form->get($fieldName)->getViewData();
+        $filter = [];
+        foreach ($grid->fields as $name => $field) {
+            if ($request?->request->has(GridFormFactory::getName($grid, FilterFormBuilder::getPrefix($field)))) {
+                $form = $this->formBuilder->buildFilterForm($grid, $field)?->handleRequest($request);
+                $filter[$name] = $form?->get($name)->getViewData();
             }
         }
-        $autoGrid->setResponse(new RedirectResponse($parameters->actionUrl('grid', ['filter' => $filter])));
+
+        return new RedirectResponse($this->urlGenerator->generate($grid, 'grid', ['filter' => $filter]));
     }
 }

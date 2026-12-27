@@ -13,22 +13,24 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
+
+use function Symfony\Component\String\u;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
-class MassAction extends AbstractAttribute
+class MassAction implements AttributeInterface
 {
-    private readonly string $code;
+    /** Code in snake case. */
+    public readonly string $code;
 
-    public function __construct(string $name, ?string $code = null, ?string $role = null)
-    {
-        $this->code = $this->normalizeCode($code ?? $name);
-        $value = ['name' => $name, 'code' => $this->code, 'role' => $role];
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'mass_action.' . $this->code;
+    /**
+     * @param string|null $code The name is used if null.
+     */
+    public function __construct(
+        public readonly string $name,
+        ?string $code = null,
+        public readonly ?string $role = null
+    ) {
+        $this->code = u($code ?? $name)->snake()->toString();
     }
 }

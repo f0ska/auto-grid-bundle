@@ -16,7 +16,10 @@ use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
-class Configuration implements ConfigurationInterface
+/**
+ * @internal
+ */
+final class Configuration implements ConfigurationInterface
 {
     public function getConfigTreeBuilder(): TreeBuilder
     {
@@ -48,7 +51,6 @@ class Configuration implements ConfigurationInterface
                         ->arrayNode('field')
                             ->addDefaultsIfNotSet()
                             ->children()
-                                ->scalarNode('debug')->defaultValue('field/debug.html.twig')->end()
                                 ->scalarNode('text')->defaultValue('field/text.html.twig')->end()
                                 ->scalarNode('date')->defaultValue('field/date.html.twig')->end()
                                 ->scalarNode('choice')->defaultValue('field/choice.html.twig')->end()
@@ -64,6 +66,12 @@ class Configuration implements ConfigurationInterface
                             ->children()
                                 ->scalarNode('view')->defaultValue('fieldset/view.html.twig')->end()
                                 ->scalarNode('form')->defaultValue('fieldset/form.html.twig')->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('form')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->scalarNode('association_search')->defaultValue('form/association_search.html.twig')->end()
                             ->end()
                         ->end()
                         ->arrayNode('grid')

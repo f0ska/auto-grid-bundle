@@ -1,0 +1,49 @@
+{# The script finds its parts by "data-part" and shows and hides them with "hidden", so they get no class with a display value. #}
+{% block autogrid_association_search_widget %}
+    {% set prefix = 'f0ska.autogrid.association_search.' %}
+    {% set input_class = (attr.class|default('') ~ ' form-control' ~ (valid ? '' : ' is-invalid'))|trim %}
+    <autogrid-association-search class="d-block position-relative" style="min-width: 15rem;" data-active-class="active"{% if required %} required{% endif %}>
+        {# Holds the value; without the script it is the only visible part. #}
+        {{ form_widget(form) }}
+        <div data-part="control" hidden>
+            <div data-part="selected">
+                <template>
+                    <span class="d-inline-flex align-items-center mw-100 mb-1 me-1 px-2 py-1 border rounded-pill bg-body-tertiary small">
+                        <span class="text-truncate" data-part="label"></span>
+                        <button type="button" class="btn-close ms-2" style="font-size: 0.6em;" data-part="remove" aria-label="{{ (prefix ~ 'remove')|trans }}"></button>
+                    </span>
+                </template>
+            </div>
+            <div class="position-relative">
+                <input type="text" id="{{ id }}_search" class="{{ input_class }}" style="padding-right: 2.25rem; background-image: none;" data-part="input" autocomplete="off" spellcheck="false"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}_results"
+                       aria-label="{{ field_label(form) }}"
+                       {%- for name in ['aria-describedby', 'aria-invalid'] %}{% if attr[name] is defined %} {{ name }}="{{ attr[name] }}"{% endif %}{% endfor %}
+                       placeholder="{{ placeholder ? placeholder|trans({}, translation_domain ?: null) : 'f0ska.autogrid.placeholder.search'|trans }}">
+                <button type="button" class="btn-close position-absolute top-50 end-0 translate-middle-y me-2" style="font-size: 0.7em;" data-part="clear" hidden
+                        title="{{ (prefix ~ 'clear')|trans }}" aria-label="{{ (prefix ~ 'clear')|trans }}"></button>
+            </div>
+            <div class="position-absolute start-0 end-0 mt-1 overflow-hidden border rounded shadow bg-body text-start fw-normal"
+                 style="z-index: 1060;" data-part="popup" hidden>
+                <div id="{{ id }}_results" class="list-group list-group-flush overflow-auto" style="max-height: 15rem;" role="listbox" data-part="results"
+                     aria-label="{{ field_label(form) }}"{% if multiple %} aria-multiselectable="true"{% endif %}>
+                    <template>
+                        <div class="list-group-item list-group-item-action px-3 py-2" style="cursor: pointer;" role="option">
+                            <span class="text-break" data-part="label"></span>
+                            <span class="float-end" data-part="check" aria-hidden="true" hidden>&#10003;</span>
+                        </div>
+                    </template>
+                </div>
+                <div class="small text-body-secondary" role="status">
+                    <div class="px-3 py-2" data-part="loading" hidden>
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>{{ (prefix ~ 'loading')|trans }}
+                    </div>
+                    <div class="px-3 py-2" data-part="empty" hidden>{{ (prefix ~ 'empty')|trans }}</div>
+                    <div class="px-3 py-2 border-top" data-part="more" hidden>{{ (prefix ~ 'more')|trans }}</div>
+                    <div class="px-3 py-2 text-danger" data-part="error" hidden>{{ (prefix ~ 'error')|trans }}</div>
+                </div>
+            </div>
+        </div>
+    </autogrid-association-search>
+    <script defer src="{{ asset('bundles/f0skaautogrid/association-search.js') }}"></script>
+{% endblock %}

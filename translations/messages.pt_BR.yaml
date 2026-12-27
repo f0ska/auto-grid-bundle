@@ -22,6 +22,15 @@ f0ska:
             edit: "Editar entrada"
             view: "Ver entrada"
             select_all: "Selecionar tudo"
+        association_search:
+            loading: "Pesquisando…"
+            empty: "Nenhum resultado"
+            more: "Apenas os primeiros resultados são exibidos. Digite mais para refinar a pesquisa."
+            error: "A pesquisa falhou. Tente novamente."
+            clear: "Limpar"
+            remove: "Remover"
+        error:
+            record_in_use: "Esta entrada não pode ser excluída porque outras entradas a utilizam."
         choice:
             yes: "Sim"
             no: "Não"

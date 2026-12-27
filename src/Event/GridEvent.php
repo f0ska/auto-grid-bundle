@@ -12,19 +12,18 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Event;
 
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Contracts\EventDispatcher\Event;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-final class GridEvent extends Event
+final class GridEvent extends AbstractGridEvent
 {
     public const EVENT_NAME = 'f0ska.autogrid.entity.grid';
 
     public function __construct(
         private readonly array $entities,
         private readonly int $count,
-        private readonly Parameters $parameters
-    )
-    {
+        GridContext $grid
+    ) {
+        parent::__construct($grid);
     }
 
     public function getEntities(): array
@@ -35,10 +34,5 @@ final class GridEvent extends Event
     public function getCount(): int
     {
         return $this->count;
-    }
-
-    public function getParameters(): Parameters
-    {
-        return $this->parameters;
     }
 }

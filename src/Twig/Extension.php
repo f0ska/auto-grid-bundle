@@ -12,11 +12,20 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Twig;
 
-use Closure;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\FieldParameter;
-use F0ska\AutoGridBundle\Service\ConfigurationService;
-use F0ska\AutoGridBundle\View\ViewServiceRegistry;
+use Doctrine\ORM\EntityManagerInterface;
+use F0ska\AutoGridBundle\Access\GridAccess;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Exception\RenderException;
+use F0ska\AutoGridBundle\Grid\AutoGrid;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
+use F0ska\AutoGridBundle\View\FieldViewFactory;
+use F0ska\AutoGridBundle\View\GridView;
+use F0ska\AutoGridBundle\View\TemplateResolver;
+use F0ska\AutoGridBundle\View\ViewServiceInterface;
+use InvalidArgumentException;
+use Psr\Container\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Twig\Environment as TwigEnvironment;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -24,12 +33,20 @@ use Twig\TwigFunction;
 
 use function Symfony\Component\String\u;
 
-class Extension extends AbstractExtension
+/**
+ * @internal
+ */
+final class Extension extends AbstractExtension
 {
     public function __construct(
         private readonly TwigEnvironment $twig,
-        private readonly ConfigurationService $configurationService,
-        private readonly ViewServiceRegistry $viewServiceRegistry
+        private readonly TemplateResolver $templates,
+        #[AutowireLocator('autogrid.view_service', indexAttribute: 'key')]
+        private readonly ContainerInterface $viewServices,
+        private readonly FieldViewFactory $fieldViews,
+        private readonly GridUrlGenerator $urlGenerator,
+        private readonly GridAccess $access,
+        private readonly EntityManagerInterface $entityManager
     ) {
     }
 
@@ -39,9 +56,11 @@ class Extension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('ag_render', $this->agRender(...)),
-            new TwigFunction('ag_run', $this->agRun(...)),
-            new TwigFunction('ag_template', $this->agTemplate(...)),
+            new TwigFunction('ag_render', $this->agRender(...), ['is_safe' => ['html']]),
+            new TwigFunction('ag_url', $this->agUrl(...)),
+            new TwigFunction('ag_granted', $this->agGranted(...)),
+            new TwigFunction('ag_id', $this->agIdentifier(...)),
+            new TwigFunction('ag_template', $this->agTemplate(...), ['needs_context' => true]),
             new TwigFunction('ag_column_class', $this->agColumnClass(...)),
         ];
     }
@@ -51,28 +70,61 @@ class Extension extends AbstractExtension
         return [
             new TwigFilter('ag_to_int', $this->agToInt(...)),
             new TwigFilter('ag_truncate', $this->agTruncate(...)),
-            new TwigFilter('ag_prepare', $this->agPrepare(...)),
+            new TwigFilter('ag_prepare', $this->agPrepare(...), ['needs_context' => true]),
         ];
     }
 
-    public function agPrepare(FieldParameter $field, object $entity): array
+    /**
+     * Prepares the template of a value and its variables: those of the view service and "display", a FieldView.
+     *
+     * @param array{grid: GridContext, view?: GridView} $context
+     *
+     * @return array{template: string, variables: array<string, mixed>}
+     */
+    public function agPrepare(array $context, FieldDefinition $field, object $entity): array
     {
-        $service = $this->viewServiceRegistry->get($field->view['service']);
+        $grid = $context['grid'];
+        $display = $context['view']->fields[$field->name] ?? $this->fieldViews->create($field, $grid);
+        /** @var ViewServiceInterface $service */
+        $service = $this->viewServices->get($display->viewService);
 
         return [
-            'template' => $field->view['template'],
-            'variables' => $service->prepare($entity, $field),
+            'template' => $display->template,
+            'variables' => $service->prepare($entity, $field, $grid) + ['display' => $display],
         ];
     }
 
-    public function agRender(AutoGrid $ui): void
+    public function agRender(AutoGrid $autoGrid): string
     {
-        echo $this->twig->render($ui->getTemplate(), $ui->getContext());
+        if ($autoGrid->getResponse() !== null) {
+            throw new RenderException(sprintf(
+                'The grid "%s" has a response, which the controller must return from getResponse() instead of rendering.',
+                $autoGrid->getId()
+            ));
+        }
+
+        return $this->twig->render($autoGrid->getTemplate(), $autoGrid->getContext());
     }
 
-    public function agRun(Closure $agClosure, ...$arguments): mixed
+    /**
+     * @param array<string, mixed> $parameters Changes of the present state; null removes a value.
+     */
+    public function agUrl(GridContext $grid, string $action, array $parameters = []): string
     {
-        return $agClosure(...$arguments);
+        return $this->urlGenerator->generate($grid, $action, $parameters);
+    }
+
+    public function agGranted(GridContext $grid, string $action, ?object $entity = null): bool
+    {
+        return $this->access->isGranted($grid, $action, $entity);
+    }
+
+    /**
+     * Returns the identifier of a record for URLs and forms.
+     */
+    public function agIdentifier(GridContext $grid, object $entity): string
+    {
+        return $grid->definition->identifier->toString($entity, $this->entityManager);
     }
 
     public function agToInt(mixed $value): int
@@ -80,36 +132,45 @@ class Extension extends AbstractExtension
         return (int) $value;
     }
 
+    /**
+     * @param int $length Greatest length of the text, 0 for the whole text.
+     */
     public function agTruncate(mixed $value, int $length): string
     {
-        return u(strip_tags((string) $value))
-            ->trim()
-            ->truncate($length, '…')
-            ->toString();
+        $text = (string) $value;
+
+        return $length === 0 ? $text : u($text)->trim()->truncate($length, '…')->toString();
     }
 
-    public function agTemplate(string $templateCode): string
+    /**
+     * Returns the template of an area: the one of the entity, otherwise the configured one.
+     *
+     * A template of the entity extends the one of the theme by its path below "view.theme".
+     *
+     * @param array{grid?: GridContext} $context
+     */
+    public function agTemplate(array $context, string $area): string
     {
-        return $this->configurationService->getTemplate($templateCode);
+        return $this->templates->get($area, ($context['grid'] ?? null)?->definition);
     }
 
-    public function agColumnClass(FieldParameter $field, string $area, string $defaultClass = ''): string
+    public function agColumnClass(FieldDefinition $field, string $area, string $defaultClass = ''): string
     {
-        $classes = $field->attributes['column_html_class'] ?? [];
-        $columnClass = $classes['column'] ?? '';
+        $classes = $field->htmlClasses;
+        $columnClass = $classes->columnClass ?? '';
 
         if ($area === 'column') {
             return trim($columnClass);
         }
 
         $specificClass = match ($area) {
-            'header' => $classes['header'] ?? '',
-            'value' => $classes['value'] ?? '',
-            default => throw new \InvalidArgumentException(sprintf('Unknown column class area "%s".', $area)),
+            'header' => $classes->headerClass ?? '',
+            'value' => $classes->valueClass ?? '',
+            default => throw new InvalidArgumentException(sprintf('Unknown column class area "%s".', $area)),
         };
 
         $hasCustomClass = $columnClass !== '' || $specificClass !== '';
-        $useDefaultClass = !($classes['override'] ?? false) || !$hasCustomClass;
+        $useDefaultClass = !$classes->override || !$hasCustomClass;
 
         return trim(implode(' ', array_filter([
             $useDefaultClass ? $defaultClass : '',

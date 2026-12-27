@@ -12,13 +12,14 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use Attribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[\Attribute(\Attribute::TARGET_PROPERTY)]
-class VirtualColumn extends AbstractAttribute
+#[Attribute(Attribute::TARGET_PROPERTY)]
+class VirtualColumn implements AttributeInterface
 {
-    public function __construct(?string $dql = null)
-    {
-        parent::__construct(['allowed' => true, 'dql' => $dql]);
+    public function __construct(
+        public readonly ?string $dql = null
+    ) {
     }
 }

@@ -22,6 +22,15 @@ f0ska:
             edit: "Eintrag bearbeiten"
             view: "Eintrag ansehen"
             select_all: "Alle auswählen"
+        association_search:
+            loading: "Suche läuft…"
+            empty: "Keine Treffer"
+            more: "Es werden nur die ersten Ergebnisse angezeigt. Geben Sie mehr ein, um die Suche einzugrenzen."
+            error: "Die Suche ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+            clear: "Leeren"
+            remove: "Entfernen"
+        error:
+            record_in_use: "Dieser Eintrag kann nicht gelöscht werden, weil andere Einträge ihn verwenden."
         choice:
             yes: "Ja"
             no: "Nein"

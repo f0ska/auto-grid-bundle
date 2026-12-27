@@ -13,20 +13,15 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class AdvancedFilter extends AbstractAttribute
+#[Attribute(Attribute::TARGET_CLASS)]
+class AdvancedFilter implements AttributeInterface
 {
     public function __construct(
-        bool $enabled = true,
-        string $display = 'modal',
-        bool $collapsed = true
+        public readonly bool $enabled = true,
+        public readonly string $display = 'modal',
+        public readonly bool $collapsed = true
     ) {
-        parent::__construct($enabled ? [
-            'enabled' => true,
-            'display' => $display,
-            'collapsed' => $collapsed,
-        ] : false);
     }
 }

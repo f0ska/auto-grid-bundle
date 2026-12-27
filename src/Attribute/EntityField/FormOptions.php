@@ -13,21 +13,16 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\EntityField;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class FormOptions extends AbstractAttribute
+#[Attribute(Attribute::TARGET_PROPERTY)]
+class FormOptions implements AttributeInterface
 {
     /**
      * @param array<string, mixed> $value
      */
-    public function __construct(array $value)
-    {
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'form.options';
+    public function __construct(
+        public readonly array $value
+    ) {
     }
 }

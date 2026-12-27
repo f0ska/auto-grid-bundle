@@ -13,28 +13,21 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
-use F0ska\AutoGridBundle\Search\DefaultSearchService;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS)]
-class Searchable extends AbstractAttribute
+class Searchable implements AttributeInterface
 {
     /**
      * @param string[] $fields
+     * @param class-string|null $service The bundled search is used if null.
      */
     public function __construct(
-        array $fields,
-        string $service = DefaultSearchService::class,
-        int $minLength = 1,
-        int $maxLength = 255,
-        bool $fieldSelector = false,
+        public readonly array $fields,
+        public readonly ?string $service = null,
+        public readonly int $minLength = 1,
+        public readonly int $maxLength = 255,
+        public readonly bool $fieldSelector = false
     ) {
-        parent::__construct([
-            'fields' => $fields,
-            'service' => $service,
-            'min_length' => $minLength,
-            'max_length' => $maxLength,
-            'field_selector' => $fieldSelector,
-        ]);
     }
 }

@@ -13,21 +13,14 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute(Attribute::TARGET_ALL | Attribute::IS_REPEATABLE)]
-class Template extends AbstractAttribute
+#[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
+class Template implements AttributeInterface
 {
-    private string $area;
-
-    public function __construct(string $area, string $templatePath)
-    {
-        $this->area = $area;
-        parent::__construct($templatePath);
-    }
-
-    public function getCode(): string
-    {
-        return 'template.' . $this->area;
+    public function __construct(
+        public readonly string $area,
+        public readonly string $templatePath
+    ) {
     }
 }

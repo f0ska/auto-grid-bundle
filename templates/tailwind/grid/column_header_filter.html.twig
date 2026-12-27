@@ -1,0 +1,42 @@
+{% import ag_template('icons') as ag_icons %}
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% set linkClass = grid.definition.htmlClasses.theadLink|default('text-zinc-500 hover:text-zinc-900') %}
+{% set linkClassActive = grid.definition.htmlClasses.theadLinkActive|default('text-indigo-600') %}
+{% set menuId = display.filterForm.vars.attr.id ~ '-menu' %}
+{% block autogrid_grid_column_header_filter %}
+    {% block autogrid_grid_column_header_filter_icon %}
+        <button type="button"
+                class="{{ ui.icon_link() }} {{ display.isFiltered ? linkClassActive : linkClass }}"
+                popovertarget="{{ menuId }}"
+                title="{{ 'f0ska.autogrid.button.filter'|trans }}"
+                aria-label="{{ 'f0ska.autogrid.button.filter'|trans }}"
+        >{{ display.isFiltered ? ag_icons.filter_active() : ag_icons.filter() }}</button>
+    {% endblock %}
+    {% block autogrid_grid_column_header_filter_dropdown %}
+        <div id="{{ menuId }}" popover class="{{ ui.menu() }} w-72 max-w-[calc(100vw-1rem)] p-3">
+            {% set form = display.filterForm %}
+            {% form_theme form with view.formThemes %}
+            {{ form_start(form) }}
+            {% block autogrid_grid_column_header_filter_form_fields %}
+                {{ form_widget(attribute(form, field.name)) }}
+            {% endblock %}
+            {{ form_rest(form) }}
+            {{ form_end(form) }}
+            {% block autogrid_grid_column_header_filter_buttons %}
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                    <a class="{{ ui.button() }} {{ ui.secondary() }}"
+                       {% if display.isFiltered %}href="{{ ag_url(grid, 'grid', {'filter': {(field.name): null}}) }}"{% else %}role="link" aria-disabled="true"{% endif %}
+                    >
+                        {{- 'f0ska.autogrid.button.reset'|trans -}}
+                    </a>
+                    <button type="submit"
+                            form="{{ form.vars.attr.id }}"
+                            class="{{ ui.button() }} {{ ui.primary() }}"
+                    >
+                        {{- 'f0ska.autogrid.button.submit'|trans -}}
+                    </button>
+                </div>
+            {% endblock %}
+        </div>
+    {% endblock %}
+{% endblock %}

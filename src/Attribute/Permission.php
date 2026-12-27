@@ -13,43 +13,30 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute;
 
 use Attribute;
-use F0ska\AutoGridBundle\Model\Permission as PermissionModel;
+use F0ska\AutoGridBundle\Exception\InvalidGridIdException;
 
-#[Attribute(Attribute::TARGET_ALL | Attribute::IS_REPEATABLE)]
-class Permission extends AbstractAttribute
+use function Symfony\Component\String\u;
+
+#[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY | Attribute::IS_REPEATABLE)]
+class Permission implements AttributeInterface
 {
-    private ?string $action;
-    private ?string $gridId;
+    /** Action code in snake case. */
+    public readonly ?string $action;
 
+    /**
+     * @param string|null $action All actions if null.
+     * @param mixed $role Security attribute; the rule is inverted for users without it.
+     * @param string|null $gridId All grids if null.
+     */
     public function __construct(
-        ?string $action = null, // If null, it's a global permission (AllowAll/ForbidAll)
-        bool $allow = true,
-        mixed $role = null,
-        ?string $gridId = null
+        ?string $action = null,
+        public readonly bool $allow = true,
+        public readonly mixed $role = null,
+        public readonly ?string $gridId = null
     ) {
-        $this->action = $action;
-        $this->gridId = $gridId;
-
-        parent::__construct(
-            (new PermissionModel())
-                ->setAllowed($allow)
-                ->setRole($role)
-        );
-    }
-
-    public function getCode(): string
-    {
-        $code = 'permission';
-        if ($this->gridId !== null) {
-            $code .= '.grid.' . $this->normalizeId($this->gridId);
+        if ($gridId !== null) {
+            InvalidGridIdException::check($gridId);
         }
-
-        if ($this->action === null) {
-            $code .= '.all';
-        } else {
-            $code .= '.action.' . $this->normalizeCode($this->action);
-        }
-
-        return $code;
+        $this->action = $action === null ? null : u($action)->snake()->toString();
     }
 }

@@ -1,0 +1,59 @@
+{% import ag_template('icons') as ag_icons %}
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% set btnClass = grid.definition.htmlClasses.theadBtn|default(ui.secondary()) %}
+{% set btnClassActive = grid.definition.htmlClasses.theadBtnActive|default(ui.active()) %}
+<th class="{{ grid.definition.htmlClasses.actionColumnHeader|default('py-2 pr-4 pl-3 text-right align-middle whitespace-nowrap') }}">
+    <span class="inline-flex items-center gap-1.5">
+        {% block autogrid_grid_header_action_clear_filter %}
+            {% if view.buttons.clear_filter %}
+                <a class="{{ ui.icon_button() }} {{ ui.danger() }}" href="{{ ag_url(grid, 'grid', {'filter': null}) }}" title="{{ 'f0ska.autogrid.button.filter_reset'|trans }}" aria-label="{{ 'f0ska.autogrid.button.filter_reset'|trans }}">
+                    {{- ag_icons.filter_reset() -}}
+                </a>
+            {% endif %}
+        {% endblock %}
+        {% block autogrid_grid_header_action_advanced_filter %}
+            {% if view.buttons.advanced_filter %}
+                <button class="{{ ui.icon_button() }} {{ grid.state.has('filter') ? btnClassActive : btnClass }}"
+                        type="button"
+                        onclick="document.getElementById('adv{{ grid.id }}').showModal()"
+                        aria-haspopup="dialog"
+                        title="{{ 'f0ska.autogrid.button.advanced_filter'|trans }}"
+                        aria-label="{{ 'f0ska.autogrid.button.advanced_filter'|trans }}"
+                >{{ grid.state.has('filter') ? ag_icons.filter_active() : ag_icons.filter() }}</button>
+            {% endif %}
+        {% endblock %}
+        {% block autogrid_grid_header_action_export %}
+            {% if view.buttons.export %}
+                <button class="{{ ui.icon_button() }} {{ btnClass }}"
+                        type="button"
+                        popovertarget="exp{{ grid.id }}"
+                        title="{{ 'f0ska.autogrid.button.export'|trans }}"
+                        aria-label="{{ 'f0ska.autogrid.button.export'|trans }}"
+                >{{ ag_icons.export() }}</button>
+                <ul id="exp{{ grid.id }}" popover class="{{ ui.menu() }} p-1.5">
+                    {% for choice in view.exportForm.code.vars.choices %}
+                        <li>
+                            <button
+                                class="{{ ui.menu_item() }}"
+                                type="submit"
+                                form="{{ view.exportForm.vars.attr.id }}"
+                                name="{{ field_name(view.exportForm.code) }}"
+                                value="{{ choice.value }}"
+                            >{{ choice.label|trans }}</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {{ form(view.exportForm) }}
+            {% endif %}
+        {% endblock %}
+        {% block autogrid_grid_header_action_create %}
+            {% if view.buttons.create %}
+                <a class="{{ ui.icon_button() }} {{ grid.definition.htmlClasses.theadBtn|default(ui.primary()) }}" href="{{ ag_url(grid, 'create') }}" title="{{ 'f0ska.autogrid.button.create'|trans }}" aria-label="{{ 'f0ska.autogrid.button.create'|trans }}">
+                    {{- ag_icons.add() -}}
+                </a>
+            {% endif %}
+        {% endblock %}
+    </span>
+
+    {% block autogrid_grid_header_custom_action %}{% endblock %}
+</th>

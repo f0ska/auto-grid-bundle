@@ -1,0 +1,9 @@
+{% import ag_template('icons') as ag_icons %}
+{% block autogrid_field_boolean_content %}
+    <span class="inline-flex items-center gap-1.5 {{ value ? '' : 'text-zinc-500' }}">
+        <span class="inline-flex size-4.5 items-center justify-center rounded-full text-[0.625rem] {{ value ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-200/70 text-zinc-500' }}">
+            {{- value ? ag_icons.boolean_true() : ag_icons.boolean_false() -}}
+        </span>
+        {{ (value ? 'f0ska.autogrid.choice.yes' : 'f0ska.autogrid.choice.no')|trans }}
+    </span>
+{% endblock %}

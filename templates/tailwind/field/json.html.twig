@@ -1,0 +1,9 @@
+{% block autogrid_field_json_content %}
+    {% if value is null or value is same as('') %}
+        -
+    {% elseif display.isInline %}
+        <span class="font-mono text-xs">{{ value|json_encode|ag_truncate(display.truncate) }}</span>
+    {% else %}
+        <pre class="overflow-x-auto rounded-lg bg-zinc-50 p-3 font-mono text-xs ring-1 ring-zinc-200 ring-inset">{{ value|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
+    {% endif %}
+{% endblock %}

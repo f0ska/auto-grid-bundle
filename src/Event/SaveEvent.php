@@ -12,20 +12,19 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Event;
 
-use F0ska\AutoGridBundle\Model\Parameters;
+use F0ska\AutoGridBundle\Grid\GridContext;
 use Symfony\Component\Form\FormInterface;
-use Symfony\Contracts\EventDispatcher\Event;
 
-final class SaveEvent extends Event
+final class SaveEvent extends AbstractGridEvent
 {
     public const EVENT_NAME = 'f0ska.autogrid.entity.save';
 
     public function __construct(
         private readonly object $entity,
         private readonly FormInterface $form,
-        private readonly Parameters $parameters
-    )
-    {
+        GridContext $grid
+    ) {
+        parent::__construct($grid);
     }
 
     public function getEntity(): object
@@ -36,10 +35,5 @@ final class SaveEvent extends Event
     public function getForm(): FormInterface
     {
         return $this->form;
-    }
-
-    public function getParameters(): Parameters
-    {
-        return $this->parameters;
     }
 }

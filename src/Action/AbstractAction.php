@@ -12,23 +12,8 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use function Symfony\Component\String\u;
-
 abstract class AbstractAction implements ActionInterface
 {
-    public static function getActionCode(): string
-    {
-        return u(trim((string) strrchr(static::class, '\\'), '\\'))
-            ->snake()
-            ->trimSuffix('_action')
-            ->toString();
-    }
-
-    public function getCode(): string
-    {
-        return static::getActionCode();
-    }
-
     public function isRestrictable(): bool
     {
         return true;

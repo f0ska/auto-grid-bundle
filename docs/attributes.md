@@ -1,368 +1,599 @@
-[Home](../README.md) | [Installation](./installation.md) | [Configuration](./global-configuration.md) | **Attributes** | [Optional Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md)
+[Home](../README.md) | [Installation](./installation.md) | [Configuration](./global-configuration.md) | **Attributes** | [Fields](./fields.md) | [Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md) | [Migration to 3.0](./migration.md)
 
 # Attributes
 
-Attributes configure AutoGrid at the class and property levels.
+Attributes configure the grid of an entity. All of them are optional.
 
-> **Note:** All user-facing strings (e.g., `Title`, `Label`) are processed through Symfony's Translator.
+- Class attributes are in `F0ska\AutoGridBundle\Attribute\Entity\`.
+- Property attributes are in `F0ska\AutoGridBundle\Attribute\EntityField\`.
+- Access attributes are `F0ska\AutoGridBundle\Attribute\Permission` and the classes in the namespace of the same name.
 
-## Class Level Attributes
+A mistake, such as an unknown field name, is an error that names the entity and the field. Titles, labels and other texts for the user go through the Symfony translator.
 
-<details>
-<summary><strong>RowActionPermission</strong></summary>
-
-Adds row-specific permission rules for action buttons and direct action execution.
+## Example
 
 ```php
-use F0ska\AutoGridBundle\Attribute\Entity\RowActionPermission;
+namespace App\Entity;
 
-#[RowActionPermission(service: ArticleRowActionPermission::class, actions: ['edit', 'delete'])]
-#[RowActionPermission(
-    service: ArchivedArticleRowActionPermission::class,
-    actions: ['delete'],
-    effect: RowActionPermission::Deny,
-)]
-class Article { ... }
+use DateTimeImmutable;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use F0ska\AutoGridBundle\Attribute\Entity\Searchable;
+use F0ska\AutoGridBundle\Attribute\Entity\Title;
+use F0ska\AutoGridBundle\Attribute\EntityField\AssociatedField;
+use F0ska\AutoGridBundle\Attribute\EntityField\Filterable;
+use F0ska\AutoGridBundle\Attribute\EntityField\FormOptions;
+use F0ska\AutoGridBundle\Attribute\EntityField\FormType;
+use F0ska\AutoGridBundle\Attribute\EntityField\Label;
+use F0ska\AutoGridBundle\Attribute\EntityField\Sortable;
+use F0ska\AutoGridBundle\Attribute\EntityField\VirtualColumn;
+use F0ska\AutoGridBundle\Attribute\Permission;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+
+#[ORM\Entity]
+#[Title('Articles')]
+#[Searchable(fields: ['title', 'content', 'author.name'])]
+#[Permission('delete', role: 'ROLE_ADMIN')]
+class Article
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 120)]
+    #[Filterable]
+    #[Sortable]
+    private ?string $title = null;
+
+    #[ORM\Column(type: Types::TEXT)]
+    #[Permission('grid', allow: false)]
+    private ?string $content = null;
+
+    #[ORM\Column(length: 16)]
+    #[FormType(ChoiceType::class)]
+    #[FormOptions(['choices' => ['Draft' => 'draft', 'Published' => 'published']])]
+    #[Filterable]
+    private string $status = 'draft';
+
+    #[ORM\Column(nullable: true)]
+    #[Label('Published')]
+    #[Filterable]
+    #[Sortable(direction: 'desc')]
+    private ?DateTimeImmutable $publishedAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    #[AssociatedField('email', label: 'Author e-mail')]
+    private ?Author $author = null;
+
+    /** @var Collection<int, Tag> */
+    #[ORM\ManyToMany(targetEntity: Tag::class)]
+    private Collection $tags;
+
+    #[VirtualColumn(dql: 'SELECT COUNT(c.id) FROM App\Entity\Comment c WHERE c.article = {this}')]
+    #[Label('Comments')]
+    #[Sortable]
+    public ?int $commentCount = null;
+
+    public function __construct()
+    {
+        $this->tags = new ArrayCollection();
+    }
+
+    // Getters and setters
+}
 ```
 
-The service must implement `RowActionPermissionInterface`.
+The examples in this documentation use this entity.
 
-With the default `Allow` effect, returning `false` hides and blocks the action.
-With the `Deny` effect, returning `true` hides and blocks the action.
-</details>
+## Class Attributes
 
 <details>
 <summary><strong>ActionButtonDisplay</strong></summary>
 
-Configures action button visibility.
+Shows or hides the button of an action on one kind of page. It does not change the access to the action; use `#[Permission]` for that. Repeatable.
 
 ```php
-#[Attribute\Entity\ActionButtonDisplay(showDelete: false)]
-class User { ... }
+#[ActionButtonDisplay('delete', displayOnGrid: false)]
+#[ActionButtonDisplay('edit', displayOnView: false)]
+class Article
+{
+    // ...
+}
 ```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `buttonAction` | Action code: `view`, `edit` or `delete` |
+| `displayOnGrid`, `displayOnCreate`, `displayOnEdit`, `displayOnView` | `true` or `false`; the [configuration](./global-configuration.md) decides if left out |
 </details>
 
 <details>
 <summary><strong>ActionFormType</strong></summary>
 
-Defines custom Form classes for CRUD actions.
+Uses a form type of your own for the forms of the grid. Repeatable.
 
 ```php
-#[Attribute\Entity\ActionFormType(create: UserCreateType::class, edit: UserEditType::class)]
-class User { ... }
+#[ActionFormType(CreateArticleType::class, actions: ['create'])]
+#[ActionFormType(EditArticleType::class, actions: ['edit'])]
+class Article
+{
+    // ...
+}
 ```
+
+- `actions` is `['create', 'edit']` if left out. The other forms are `filter`, `advanced_filter`, `mass`, `export` and `delete`. The form of `search` cannot be replaced.
+- The grid adds its own fields to your form. A field that your form already has under the same name stays as you defined it, and a field that the user may not edit is removed.
+- Labels of choices in cells come from `#[FormType]` and `#[FormOptions]` of the field, not from this form.
+- Use a [`SaveEvent`](./customization.md#events) for unmapped fields.
 </details>
 
 <details>
 <summary><strong>ActionRoute</strong></summary>
 
-Maps custom routes or parameters to CRUD actions.
+Sends an action to a route of your own.
 
 ```php
-#[Attribute\Entity\ActionRoute(action: 'view', route: 'app_custom_view')]
-class User { ... }
+#[ActionRoute(action: 'view', route: 'article_show')]
+class Article
+{
+    // ...
+}
 ```
+
+- `route` is the action code if left out. `parameters` names the parameters that the route receives from [`routeParameters`](./optional-factory-arguments.md#routeprefix-and-routeparameters) or from the current route; `id` is always passed.
+- The identifier of a record has the name `id` here, whatever the name of the property is. Write the route as `/articles/{id}`; another name, such as `{number}`, does not receive it.
+- The action can also have a code of your own, for example for a button in a [row template](./customization.md#custom-actions).
+- Your route must check the access itself. The delete button sends a `POST` request with the form `delete-{gridId}`, whose field `id` has the identifier.
 </details>
 
 <details>
 <summary><strong>AdvancedFilter</strong></summary>
 
-Enables complex filtering UI.
+Puts all filters into one form.
 
 ```php
-#[Attribute\Entity\AdvancedFilter(true)]
-class User { ... }
+#[AdvancedFilter(display: 'inline', collapsed: false)]
+class Article
+{
+    // ...
+}
 ```
+
+| Argument | Default | Meaning |
+| :--- | :--- | :--- |
+| `enabled` | `true` | |
+| `display` | `'modal'` | `'modal'` opens a dialog, `'inline'` shows the form above the list |
+| `collapsed` | `true` | Whether the inline form is closed until the user opens it, also after it was sent |
+
+The closed inline form shows the number of active filters and a link that resets them.
 </details>
 
 <details>
 <summary><strong>ExportAction</strong></summary>
 
-Adds an export button. Dispatches `ExportEvent` on click.
+Adds an entry to the export menu. The bundle selects the records and dispatches an `ExportEvent`; a listener of yours writes the file. See [exports](./customization.md#exports). Repeatable.
 
 ```php
-#[Attribute\Entity\ExportAction]
-class User { ... }
+#[ExportAction('Export this view', code: 'view')]
+#[ExportAction('Export all articles', code: 'all', role: 'ROLE_ADMIN', full: true)]
+class Article
+{
+    // ...
+}
 ```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `name` | Text of the entry |
+| `code` | Code in the event; made from the name if left out |
+| `role` | Role that the user needs |
+| `full` | `false` exports what the filter and the search show, in the current order; `true` exports the whole scope of the grid in the default order |
 </details>
 
 <details>
 <summary><strong>Fieldset</strong></summary>
 
-Groups fields in form and view pages. Use `#[AddToFieldset]` on properties to assign them.
+Groups fields on form and view pages. Assign the fields with `#[AddToFieldset]`. Repeatable.
 
 ```php
-#[Fieldset(name: 'General', class: 'col-md-6')]
-#[Fieldset(name: 'Settings', class: 'col-md-6')]
-class User { ... }
+#[Fieldset('Content', class: 'col-md-8')]
+#[Fieldset('Publication', class: 'col-md-4', code: 'publication')]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 <details>
 <summary><strong>FormThemes</strong></summary>
 
-Applies custom Twig themes to generated forms.
+Uses other Twig form themes for the forms of this entity.
 
 ```php
-#[Attribute\Entity\FormThemes(['@App/form/custom_theme.html.twig'])]
-class User { ... }
+#[FormThemes(['form/admin_theme.html.twig'])]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 <details>
 <summary><strong>HasCustomAction</strong></summary>
 
-Indicates the grid contains non-standard actions, ensuring correct rendering.
+Keeps the column for row buttons when none of the bundled buttons is available. Use it when your own row template shows other buttons.
 
 ```php
-#[Attribute\Entity\HasCustomAction(true)]
-class User { ... }
+#[HasCustomAction]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 <details>
 <summary><strong>HtmlClass</strong></summary>
 
-Adds CSS classes for the grid table and specific columns. Theme-level grid affordances such as hover and striped rows remain fixed in the bundled grid templates.
+Adds CSS classes to the table.
 
 ```php
-#[Attribute\Entity\HtmlClass(
-    actionColumn: "col-2",
-    massActionColumn: "col-1",
-)]
-class User { ... }
+#[HtmlClass(table: 'table-sm', actionColumn: 'col-2', massActionColumn: 'col-1')]
+class Article
+{
+    // ...
+}
 ```
+
+The arguments are `table`, `thead`, `tbody`, `tfoot`, `theadBtn`, `tbodyBtn`, `tfootBtn`, `theadLink`, `theadLinkActive`, `theadBtnActive`, and for the columns of buttons and check boxes `actionColumn`, `actionColumnHeader`, `actionColumnValue`, `massActionColumn`, `massActionColumnHeader`, `massActionColumnValue`.
+
+A table that is wider than its container scrolls sideways, and the buttons at its end can be out of view. These classes keep the column of buttons in view. The classes of a column replace those of the theme, so the example repeats them.
+
+```php
+// Bootstrap 5
+#[HtmlClass(
+    actionColumnHeader: 'position-sticky end-0 z-1 text-end text-nowrap align-middle',
+    actionColumnValue: 'position-sticky end-0 text-end text-nowrap pt-0 pb-0 align-middle',
+)]
+class Article
+{
+    // ...
+}
+```
+
+```php
+// Tailwind CSS 4
+#[HtmlClass(
+    actionColumnHeader: 'md:sticky md:right-0 bg-zinc-50 py-2 pr-4 pl-3 text-right align-middle whitespace-nowrap',
+    actionColumnValue: 'md:sticky md:right-0 bg-white [tr:hover>&]:bg-zinc-50 py-1 pr-4 pl-3 text-right align-middle whitespace-nowrap',
+)]
+class Article
+{
+    // ...
+}
+```
+
+- The column covers a large part of a phone screen if its buttons have texts. The Tailwind example is sticky only from the `md` width on. Bootstrap has no such class, so use one of your own there.
+- The column needs an opaque background. If your rows have colors of their own, give the column the same ones.
 </details>
 
 <details>
 <summary><strong>MassAction</strong></summary>
 
-Enables bulk actions on selected rows; dispatches `MassEvent`.
+Adds an action for the selected rows. The bundle dispatches a `MassEvent` with the identifiers; a listener of yours does the work. See [mass actions](./customization.md#mass-actions). Repeatable.
 
 ```php
-#[Attribute\Entity\MassAction]
-class User { ... }
+#[MassAction('Publish', code: 'publish')]
+#[MassAction('Archive', code: 'archive', role: 'ROLE_ADMIN')]
+class Article
+{
+    // ...
+}
 ```
+
+`code` is made from the name if left out.
 </details>
 
 <details>
 <summary><strong>PageLimits</strong></summary>
 
-Defines items-per-page options.
+Sets the page sizes. The first one is the default.
 
 ```php
-#[Attribute\Entity\PageLimits([25, 50, 100, 500])]
-class User { ... }
+#[PageLimits([25, 50, 100])]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 <details>
 <summary><strong>RedirectOnSubmit</strong></summary>
 
-Target internal action name (e.g., `grid`, `view`) after successful save.
+Sets the action that follows after a record was saved. The default is `view`.
 
 ```php
-#[Attribute\Entity\RedirectOnSubmit('grid')]
-class User { ... }
+#[RedirectOnSubmit('grid')]
+class Article
+{
+    // ...
+}
 ```
+
+If the user may not use the action, the next allowed one of `view`, `grid`, `edit` and `create` follows.
+</details>
+
+<details>
+<summary><strong>RowActionPermission</strong></summary>
+
+Lets a security voter decide about actions of a single record. It hides the buttons and blocks the requests. See [rules for single records](./customization.md#rules-for-single-records). Repeatable.
+
+```php
+#[RowActionPermission('article.change', actions: ['edit', 'delete'])]
+#[RowActionPermission('article.locked', actions: ['delete'], effect: RowActionPermission::Deny)]
+class Article
+{
+    // ...
+}
+```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `attribute` | Security attribute that a voter knows |
+| `actions` | Action codes, also those of mass actions and of your own actions |
+| `effect` | `RowActionPermission::Allow` (default): the action needs a positive vote; `RowActionPermission::Deny`: a positive vote blocks the action |
+| `withContext` | `true` gives the voter a `RowAction` with the action, the record and the grid instead of the record |
 </details>
 
 <details>
 <summary><strong>Searchable</strong></summary>
 
-Enables global search for the grid.
+Adds a search field to the grid.
 
 ```php
-use F0ska\AutoGridBundle\Attribute\Entity\Searchable;
-
 #[Searchable(fields: ['title', 'content', 'author.email'])]
-class Article { ... }
+class Article
+{
+    // ...
+}
 ```
 
-AutoGrid searches the configured fields with `LIKE` by default and combines them with `OR`.
-Search state is stored in `agParams[search][term]`.
+| Argument | Default | Meaning |
+| :--- | :--- | :--- |
+| `fields` | | Own fields and fields of to-one associations |
+| `service` | bundled search | [Search service](./customization.md#search-services) of your own |
+| `minLength`, `maxLength` | `1`, `255` | Allowed length of the term |
+| `fieldSelector` | `false` | Whether the user can choose among the fields |
 
-Use a custom service when search should use external indexes or domain rules:
-
-```php
-#[Searchable(
-    fields: ['title', 'content'],
-    service: ArticleSearchService::class,
-    minLength: 2,
-    maxLength: 255,
-    fieldSelector: true,
-)]
-class Article { ... }
-```
-
-The service must implement `SearchServiceInterface`.
-Set `fieldSelector` to `true` to let users choose which configured fields to search.
-If none are selected, all fields are searched.
+A record matches if one of the fields contains the term. Fields that the user may not see are left out.
 </details>
 
 <details>
 <summary><strong>Template</strong></summary>
 
-Overrides specific template areas (see `TemplateArea.php`). `Template` is a repeatable attribute, so add it multiple
-times to override different areas for the same entity.
+Replaces the template of one area for this entity. Repeatable. The areas are the constants of `TemplateArea`; see [Templates](./templates.md).
 
 ```php
-use F0ska\AutoGridBundle\ValueObject\TemplateArea;
+use F0ska\AutoGridBundle\View\TemplateArea;
 
-#[Attribute\Entity\Template(
-    area: TemplateArea::ACTION_GRID,
-    templatePath: 'admin/user/custom_grid.html.twig'
-)]
-#[Attribute\Entity\Template(
-    area: TemplateArea::BEFORE,
-    templatePath: 'admin/user/grid_intro.html.twig'
-)]
-class User { ... }
+#[Template(TemplateArea::BEFORE, 'admin/article/intro.html.twig')]
+#[Template(TemplateArea::GRID_COLUMN_VALUE_ACTION, 'admin/article/row_actions.html.twig')]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 <details>
 <summary><strong>Title</strong></summary>
 
-Sets the AutoGrid header title.
+Sets the title of the grid.
 
 ```php
-#[Attribute\Entity\Title("User Management")]
-class User { ... }
+#[Title('Articles')]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 ## Access Control
 
 <details>
+<summary><strong>Permission</strong></summary>
+
+Allows or denies an action (on the class) or a field (on the property). Repeatable.
+
+```php
+#[Permission('delete', role: 'ROLE_ADMIN')]
+#[Permission('create', allow: false, gridId: 'blog-articles')]
+class Article
+{
+    #[Permission('grid', allow: false)]
+    private ?string $content = null;
+
+    #[Permission(allow: false)]
+    #[Permission('view')]
+    private ?string $source = null;
+}
+```
+
+| Argument | Default | Meaning |
+| :--- | :--- | :--- |
+| `action` | all actions | Action code |
+| `allow` | `true` | |
+| `role` | none | The rule applies to users with the role; for all others the result is the opposite |
+| `gridId` | all grids | Id of one grid |
+
+The most specific rule wins: a rule with action and grid id, then one with an action, then one with a grid id, then one with neither. Among equal rules the last one wins.
+
+The bundled actions are `grid`, `view`, `create`, `edit`, `delete`, `filter`, `advanced_filter`, `search`, `mass` and `export`. Your own actions, mass actions and routes have the codes that you gave them.
+
+A field that the user may see neither in the list nor on the page of a record cannot be filtered, sorted or searched either, unless a rule for `filter`, `advanced_filter` or `search` allows it.
+</details>
+
+<details>
 <summary><strong>DisallowActionsByDefault</strong></summary>
 
-Restricts all actions unless explicitly granted via `#[Permission]`.
+Denies every action that has no `#[Permission]`.
 
 ```php
 #[DisallowActionsByDefault]
-#[Permission(action: 'grid')]
-class User { ... }
+#[Permission('grid')]
+#[Permission('view')]
+class Article
+{
+    // ...
+}
 ```
 </details>
 
 <details>
 <summary><strong>DisallowFieldsByDefault</strong></summary>
 
-Hides all fields unless explicitly granted via `#[Permission]`.
+Denies every field that has no `#[Permission]`.
 
 ```php
 #[DisallowFieldsByDefault]
-class User {
+class Article
+{
     #[Permission]
-    private ?string $name = null;
+    private ?string $title = null;
 }
 ```
 </details>
 
-<details>
-<summary><strong>Permission</strong></summary>
-
-Controls Action (class level) or Field (property level) visibility.
-
-**Parameters:**
-- `action`: Specific action (e.g., `grid`, `edit`).
-- `allow`: Boolean (default: true).
-- `role`: Optional Symfony role.
-- `gridId`: Optional restriction to a specific grid.
-
-```php
-#[Permission(action: 'delete', role: 'ROLE_ADMIN', allow: true)]
-class User { ... }
-```
-</details>
-
-## Property Level Attributes
+## Property Attributes
 
 <details>
 <summary><strong>AddToFieldset</strong></summary>
 
-Assigns a property to a group defined by `#[Fieldset]`.
+Puts a field into a `#[Fieldset]`, by its name or code.
 
 ```php
-#[AddToFieldset('Settings')]
-private ?bool $notificationsEnabled = null;
+#[AddToFieldset('publication')]
+private ?DateTimeImmutable $publishedAt = null;
 ```
 </details>
 
 <details>
 <summary><strong>AssociatedField</strong></summary>
 
-Displays a property from a related entity.
+Shows a field of an associated entity. Repeatable. See [fields of an association](./fields.md#fields-of-an-association).
 
 ```php
 #[ORM\ManyToOne]
-#[AssociatedField(name: 'username', label: 'Author')]
-#[Permission(allow: false)] // Hides the original entity object
-private ?User $author = null;
+#[AssociatedField('email', label: 'Author e-mail', position: 5, canFilter: true, canSort: true)]
+#[AssociatedField('biography', options: [new GridTruncate(100)])]
+#[Permission(allow: false)] // Hides the author itself.
+private ?Author $author = null;
+```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `name` | Mapped or virtual field of the associated entity |
+| `label`, `position` | As `#[Label]` and `#[Position]` |
+| `canFilter`, `canSort` | As `#[Filterable]` and `#[Sortable]`; not for a to-many association |
+| `options` | List of other property attributes for the field |
+
+Attributes on the property of the associated entity apply as well; the arguments here win. The access is decided by the `#[Permission]` rules of the associated entity.
+</details>
+
+<details>
+<summary><strong>AssociationSearch</strong></summary>
+
+Searches the associated records on the server instead of loading all of them. See [association search](./fields.md#association-search).
+
+```php
+#[ORM\ManyToOne]
+#[AssociationSearch('name')]
+private ?Author $author = null;
 ```
 </details>
 
 <details>
 <summary><strong>ColumnHtmlClass</strong></summary>
 
-Sets classes for the field column. `columnClass` applies to `<col>`, `<th>` and `<td>`.
-Custom classes append to theme defaults; use `override: true` to replace defaults for affected cells.
+Adds CSS classes to a column.
 
 ```php
-#[ColumnHtmlClass(columnClass: "text-end align-top", valueClass: "fw-bold", override: true)]
-private ?string $amount = null;
+#[ColumnHtmlClass(columnClass: 'text-end', headerClass: 'col-2', valueClass: 'fw-bold')]
+private ?string $price = null;
 ```
+
+`columnClass` applies to the header and the values. The classes are added to those of the theme; `override: true` replaces them.
 </details>
 
 <details>
 <summary><strong>Filterable</strong></summary>
 
-Enables grid searching/filtering.
-
-**Parameters:**
-- `enabled`: Enable or disable filtering for this field.
-- `condition`: The condition class name. Available conditions:
-  - [`AssociationCondition`](../src/Condition/AssociationCondition.php): For filtering entity relations.
-  - [`ContainsCondition`](../src/Condition/ContainsCondition.php): SQL `LIKE %value%`.
-  - [`ExactCondition`](../src/Condition/ExactCondition.php): SQL `=` comparison.
-  - [`InCondition`](../src/Condition/InCondition.php): SQL `IN (...)` comparison.
-  - [`RangeCondition`](../src/Condition/RangeCondition.php): For numerical or date ranges (`from`/`to` array keys).
-  - [`StartsWithCondition`](../src/Condition/StartsWithCondition.php): SQL `LIKE value%`.
-- `formType`: Override the guessed filter form type.
-- `formOptions`: Override the guessed filter form options.
-- `additionalFields`: Apply the same filter value and condition to extra mapped fields without rendering extra inputs.
+Adds a filter to the column, or removes it with `enabled: false`.
 
 ```php
-#[Filterable(condition: ContainsCondition::class)]
-private ?string $description = null;
+#[Filterable]
+private ?string $title = null;
 ```
 
 ```php
-#[Filterable(condition: ContainsCondition::class, additionalFields: ['normalizedName', 'legacyName'])]
-private ?string $name = null;
+#[Filterable(condition: ContainsCondition::class, additionalFields: ['subtitle', 'author:name'])]
+private ?string $title = null;
 ```
 
-Additional fields are combined with the visible field using `OR`, and the whole group is combined with other filters
-using `AND`.
+```php
+#[Filterable(condition: InCondition::class)] // Several statuses at once.
+private string $status = 'draft';
+```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `enabled` | `true` if left out |
+| `condition` | Bundled or [own](./customization.md#filter-conditions) condition; [chosen by type](./fields.md#filter-by-type) if left out |
+| `formType`, `formOptions` | Form field of the filter; taken from the field if left out |
+| `additionalFields` | Other fields of the grid that are compared with the same value; a record matches if one of the fields does |
+
+The bundled conditions are in `F0ska\AutoGridBundle\Query\Filter\`:
+
+| Condition | Matches |
+| :--- | :--- |
+| `ExactCondition` | The value |
+| `InCondition` | One of several values |
+| `StartsWithCondition` | A text that starts with the value |
+| `ContainsCondition` | A text that contains the value |
+| `RangeCondition` | Values from `from` to `to`; one of them can be empty |
+| `AssociationCondition` | An associated record, or one of several with `formOptions: ['multiple' => true]` |
+
+`%` and `_` in the text of the user have no special meaning.
 </details>
 
 <details>
 <summary><strong>FormType / FormOptions</strong></summary>
 
-Customizes the generated form field.
+Set the form field of the property. The filter and the labels in the list use the same choices.
 
 ```php
-#[FormType(PasswordType::class)]
-#[FormOptions(['help' => 'Min 8 chars'])]
-private ?string $plainPassword = null;
+#[FormType(ChoiceType::class)]
+#[FormOptions(['choices' => ['Draft' => 'draft', 'Published' => 'published']])]
+private string $status = 'draft';
+```
+
+```php
+#[FormOptions(['help' => 'Shown below the title.'])]
+private ?string $subtitle = null;
 ```
 </details>
 
 <details>
 <summary><strong>GridTruncate</strong></summary>
 
-Limits text length in the grid.
+Sets the maximum length of the text in a cell. `0` shows the whole text.
 
 ```php
 #[GridTruncate(100)]
@@ -373,89 +604,86 @@ private ?string $content = null;
 <details>
 <summary><strong>Label</strong></summary>
 
-Sets the field label.
+Sets the label of the field.
 
 ```php
-#[Label("E-mail")]
-private ?string $email = null;
+#[Label('Published')]
+private ?DateTimeImmutable $publishedAt = null;
 ```
 </details>
 
 <details>
 <summary><strong>Position</strong></summary>
 
-Defines display order (lower value = earlier position).
+Sets the place of the field; lower numbers come first. The default is `0`.
 
 ```php
 #[Position(-10)]
-private ?int $id = null;
+private ?string $title = null;
 ```
 </details>
 
 <details>
 <summary><strong>Sortable</strong></summary>
 
-Enables column sorting.
+Lets the user sort by the field. With `direction` the field is also part of the default order.
 
 ```php
-#[Sortable(direction: 'desc')]
-private ?int $id = null;
+#[Sortable(direction: 'desc', priority: 1)]
+private ?DateTimeImmutable $publishedAt = null;
 ```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `direction` | `'asc'` or `'desc'` for the default order |
+| `priority` | Place in a default order of several fields; the highest comes first |
+| `allowed` | `false` removes the sort links, for example of a field with an index |
 </details>
 
 <details>
 <summary><strong>ValuePrefix / ValueSuffix</strong></summary>
 
-Prepends or appends text to the value.
+Put a text before or after a text or number.
 
 ```php
-#[ValuePrefix("$ ")]
-private ?float $price = null;
+#[ValueSuffix(' min')]
+private ?int $duration = null;
 ```
 </details>
 
 <details>
 <summary><strong>ViewService</strong></summary>
 
-Assigns a `ViewServiceInterface` service to format field data.
+Prepares the value with a [view service](./customization.md#view-services) of yours.
 
 ```php
-#[ViewService(App\Service\StatusBadgeService::class)]
-private ?string $status = null;
+#[ViewService(ReadingTimeViewService::class)]
+private ?int $readingTime = null;
 ```
 </details>
 
 <details>
 <summary><strong>ViewTemplate</strong></summary>
 
-Specifies a custom Twig template for rendering.
+Shows the value with a [template](./templates.md#template-of-a-value) of yours.
 
 ```php
-#[ViewTemplate('admin/user/_avatar.html.twig')]
-private ?string $avatarPath = null;
+#[ViewTemplate('admin/article/_status.html.twig')]
+private string $status = 'draft';
 ```
 </details>
 
 <details>
 <summary><strong>VirtualColumn</strong></summary>
 
-Marks a property as non-Doctrine-mapped, for computed read-only data.
-
-**Parameters:**
-- `dql`: (Optional) A DQL subquery string to automatically populate the field. Use `{this}` for current record alias and `{root}` for main entity root alias.
-
-**Notes:**
-- DQL-backed virtual columns are read-only.
-- They can be made sortable with `#[Sortable]`.
-- Filtering is not supported for DQL-backed virtual columns. If you need filtering, use a regular mapped field.
+Makes a field of a property without a mapping. See [virtual fields](./fields.md#virtual-fields).
 
 ```php
-// Computed data from DQL subquery
-#[VirtualColumn(dql: "SELECT COUNT(c.id) FROM App\Entity\Comment c WHERE c.post = {this}")]
+#[VirtualColumn(dql: 'SELECT COUNT(c.id) FROM App\Entity\Comment c WHERE c.article = {this}')]
 public ?int $commentCount = null;
 ```
 </details>
 
 ---
 
-[Optional Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md)
+[Home](../README.md) | [Installation](./installation.md) | [Configuration](./global-configuration.md) | **Attributes** | [Fields](./fields.md) | [Factory Arguments](./optional-factory-arguments.md) | [Templates](./templates.md) | [Customization](./customization.md) | [Migration to 3.0](./migration.md)

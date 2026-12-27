@@ -1,0 +1,22 @@
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% set btnClass = grid.definition.htmlClasses.tfootBtn|default(ui.page()) %}
+{% block autogrid_grid_pagination %}
+    <div class="flex flex-wrap items-center justify-center gap-0.5 tabular-nums @max-md:order-last @max-md:w-full @max-md:gap-0 @max-md:*:min-w-7 @max-md:*:px-1" role="group">
+        {% for page in view.pagination.pages %}
+            {% if page is null %}
+                {% block autogrid_grid_pagination_gap %}
+                    <span class="px-1 text-zinc-400">&hellip;</span>
+                {% endblock %}
+            {% elseif page == view.pagination.page %}
+                {% block autogrid_grid_pagination_page_active %}
+                    <span class="{{ ui.icon_button() }} {{ btnClass }} pointer-events-none" aria-current="page">{{ page }}</span>
+                {% endblock %}
+            {% else %}
+                {% block autogrid_grid_pagination_page %}
+                    <a href="{{ ag_url(grid, 'grid', {'page': page}) }}"
+                       class="{{ ui.icon_button() }} {{ btnClass }}">{{ page }}</a>
+                {% endblock %}
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}

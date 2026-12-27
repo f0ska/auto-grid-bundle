@@ -12,19 +12,7 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Event;
 
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Contracts\EventDispatcher\Event;
-
-final class ErrorEvent extends Event
+final class ErrorEvent extends AbstractGridEvent
 {
     public const EVENT_NAME = 'f0ska.autogrid.error.show';
-
-    public function __construct(private readonly Parameters $parameters)
-    {
-    }
-
-    public function getParameters(): Parameters
-    {
-        return $this->parameters;
-    }
 }

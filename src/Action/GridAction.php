@@ -12,32 +12,39 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\GridQueryBuilder;
 use F0ska\AutoGridBundle\Event\GridEvent;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\GridQueryFactory;
+use F0ska\AutoGridBundle\View\GridViewFactory;
+use F0ska\AutoGridBundle\View\Pagination;
 
-class GridAction extends AbstractAction
+/**
+ * @internal
+ */
+final class GridAction extends AbstractAction
 {
     public function __construct(
-        private readonly GridQueryBuilder $gridQueryBuilder,
-        private readonly EventDispatcherInterface $dispatcher
+        private readonly GridQueryFactory $queryFactory,
+        private readonly GridViewFactory $views,
+        private readonly GridEventDispatcher $events
     ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionTemplate
     {
-        $count = (int) $this->gridQueryBuilder->buildGridCountQuery($parameters)->getSingleScalarResult();
-        $parameters->initPagination($count);
-        $query = $this->gridQueryBuilder->buildGridQuery($parameters);
-        $entities = $this->gridQueryBuilder->getHydratedResult($query, $parameters);
-        $event = new GridEvent($entities, $count, $parameters);
-        $this->dispatcher->dispatch($event, $event::EVENT_NAME);
-        $this->dispatcher->dispatch($event, $event::EVENT_NAME . '.' . $autoGrid->getId());
-        $autoGrid->setTemplate($parameters->getActionTemplate('grid'));
-        $autoGrid->setContext(
-            $parameters->render(['rows' => $entities])
-        );
+        $builder = $this->queryFactory->createUnorderedBuilder($grid);
+        $count = $this->queryFactory->count($builder);
+        $pagination = Pagination::create($grid, $count);
+        if ($pagination->page !== $grid->state->get('page', 1)) {
+            $grid = $grid->with(state: $grid->state->with(['page' => null]));
+        }
+        $view = $this->views->createGridPage($grid, $pagination);
+
+        $entities = $this->queryFactory->loadPage($builder, $grid, $pagination->page, $pagination->limit);
+
+        $this->events->dispatch(new GridEvent($entities, $count, $grid), GridEvent::EVENT_NAME);
+
+        return new ActionTemplate('action.grid', ['grid' => $grid, 'rows' => $entities, 'view' => $view]);
     }
 }

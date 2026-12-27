@@ -13,26 +13,18 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
 #[Attribute(Attribute::TARGET_CLASS | Attribute::IS_REPEATABLE)]
-class ActionFormType extends AbstractAttribute
+class ActionFormType implements AttributeInterface
 {
     /**
-     * @param string $formType
+     * @param class-string $formType
      * @param string[] $actions
      */
-    public function __construct(string $formType, array $actions = ['create', 'edit'])
-    {
-        $value = [];
-        foreach ($actions as $action) {
-            $value[$action] = $formType;
-        }
-        parent::__construct($value);
-    }
-
-    public function getCode(): string
-    {
-        return 'form_type';
+    public function __construct(
+        public readonly string $formType,
+        public readonly array $actions = ['create', 'edit']
+    ) {
     }
 }

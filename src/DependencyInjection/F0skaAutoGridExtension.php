@@ -17,7 +17,10 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 
-class F0skaAutoGridExtension extends Extension
+/**
+ * @internal
+ */
+final class F0skaAutoGridExtension extends Extension
 {
     public function load(array $configs, ContainerBuilder $container): void
     {

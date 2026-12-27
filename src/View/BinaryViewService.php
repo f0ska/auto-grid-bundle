@@ -12,25 +12,38 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\View;
 
-use F0ska\AutoGridBundle\Model\FieldParameter;
-use F0ska\AutoGridBundle\View\Helper\BinarySizeHelper;
-use F0ska\AutoGridBundle\View\Helper\FieldValueHelper;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-class BinaryViewService implements ViewServiceInterface
+final class BinaryViewService implements ViewServiceInterface
 {
-    public function __construct(
-        private readonly FieldValueHelper $fieldValueHelper,
-        private readonly BinarySizeHelper $binarySizeHelper
-    ) {
+    public function __construct(private readonly FieldValueReader $valueReader)
+    {
     }
 
-    public function prepare(object $entity, FieldParameter $field): array
+    public function prepare(object $entity, FieldDefinition $field, GridContext $grid): array
     {
-        $value = $this->fieldValueHelper->getValue($entity, $field);
+        $value = $this->valueReader->read($entity, $field);
 
         return [
             'value' => $value,
-            'size'  => $this->binarySizeHelper->getFormattedSize($value),
+            'size'  => match (true) {
+                is_string($value) => $this->formatSize(strlen($value)),
+                is_resource($value) => $this->formatSize(fstat($value)['size']),
+                default => '-',
+            },
         ];
+    }
+
+    private function formatSize(int|float $size): string
+    {
+        foreach (['B', 'KB', 'MB', 'GB'] as $unit) {
+            if ($size <= 1024) {
+                break;
+            }
+            $size /= 1024;
+        }
+
+        return sprintf('%s %s', round($size, 2), $unit);
     }
 }

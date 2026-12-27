@@ -12,19 +12,17 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\View;
 
-use F0ska\AutoGridBundle\Model\FieldParameter;
-use F0ska\AutoGridBundle\View\Helper\FieldValueHelper;
+use F0ska\AutoGridBundle\Definition\FieldDefinition;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-class DefaultViewService implements ViewServiceInterface
+final class DefaultViewService implements ViewServiceInterface
 {
-    public function __construct(private readonly FieldValueHelper $fieldValueHelper)
+    public function __construct(private readonly FieldValueReader $valueReader)
     {
     }
 
-    public function prepare(object $entity, FieldParameter $field): array
+    public function prepare(object $entity, FieldDefinition $field, GridContext $grid): array
     {
-        return [
-            'value' => $this->fieldValueHelper->getValue($entity, $field),
-        ];
+        return ['value' => $this->valueReader->read($entity, $field)];
     }
 }

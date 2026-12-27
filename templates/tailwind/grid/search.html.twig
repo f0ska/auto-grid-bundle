@@ -1,0 +1,38 @@
+{% if view.searchForm %}
+    {% import ag_template('icons') as ag_icons %}
+    {% import view.theme ~ '/_classes.html.twig' as ui %}
+    {% form_theme view.searchForm with view.formThemes %}
+    <div class="w-full sm:w-auto sm:max-w-xl sm:flex-1">
+        {{ form_start(view.searchForm) }}
+            <div class="flex gap-2">
+                <div class="relative min-w-0 flex-1">
+                    <span class="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-zinc-400">{{ ag_icons.search() }}</span>
+                    {{ form_widget(view.searchForm.term, {
+                        attr: {placeholder: 'f0ska.autogrid.placeholder.search'|trans},
+                        widget_class: 'block w-full min-w-0 rounded-lg border border-zinc-300 bg-white py-1.5 pr-3 pl-9 text-base text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-3 focus:outline-indigo-500/20 sm:text-sm'
+                    }) }}
+                </div>
+                <button class="{{ ui.button() }} {{ ui.primary() }}" type="submit">
+                    {{- 'f0ska.autogrid.button.submit'|trans -}}
+                </button>
+                {% if grid.state.has('search') %}
+                    <a class="{{ ui.button() }} {{ ui.secondary() }}"
+                       href="{{ ag_url(grid, 'grid', {'search': null, 'page': null}) }}"
+                    >
+                        {{- 'f0ska.autogrid.button.reset'|trans -}}
+                    </a>
+                {% endif %}
+            </div>
+            {% if view.searchForm.fields is defined %}
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    {% for field in view.searchForm.fields %}
+                        <div class="flex items-center">
+                            {{ form_widget(field) }}
+                            {{ form_label(field) }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {{ form_end(view.searchForm) }}
+    </div>
+{% endif %}

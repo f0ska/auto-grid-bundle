@@ -14,31 +14,35 @@ namespace F0ska\AutoGridBundle\Action;
 
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
 use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Component\Form\FormError;
+use F0ska\AutoGridBundle\Form\SearchFormBuilder;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-class SearchAction extends AbstractAction
+/**
+ * @internal
+ */
+final class SearchAction extends AbstractAction
 {
-    public function __construct(private readonly RequestStack $requestStack)
-    {
+    public function __construct(
+        private readonly SearchFormBuilder $formBuilder,
+        private readonly RequestStack $requestStack,
+        private readonly GridUrlGenerator $urlGenerator
+    ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $form = $parameters->view->searchForm;
-        if ($form === null) {
-            throw new GridAccessDeniedException('Not Allowed: search form is not available');
-        }
-
+        $form = $this->formBuilder->buildSearchForm($grid) ?? throw new GridAccessDeniedException(
+            'The search is not available.'
+        );
         $form->handleRequest($this->requestStack->getCurrentRequest());
+
         if (!$form->isSubmitted()) {
             throw new InvalidGridParameterException('Invalid request parameter: invalid search form submission');
         }
-
         if (!$form->isValid()) {
             throw new InvalidGridParameterException($this->getFirstFormErrorMessage($form));
         }
@@ -49,18 +53,20 @@ class SearchAction extends AbstractAction
             $search['fields'] = array_values($form->get('fields')->getData());
         }
 
-        $autoGrid->setResponse(new RedirectResponse($parameters->actionUrl('grid', [
-            'search' => $search,
-            'page' => null,
-        ])));
+        // The new search replaces the present one: without chosen fields it uses all.
+        $grid = $grid->with(state: $grid->state->with(['search' => null]));
+
+        return new RedirectResponse(
+            $this->urlGenerator->generate($grid, 'grid', ['search' => $search, 'page' => null])
+        );
     }
 
     private function getFirstFormErrorMessage(FormInterface $form): string
     {
-        $error = $form->getErrors(true)->current();
+        $errors = $form->getErrors(true);
 
-        return $error instanceof FormError
-            ? $error->getMessage()
+        return $errors->count() > 0
+            ? $errors->current()->getMessage()
             : 'Invalid request parameter: invalid search form submission';
     }
 }

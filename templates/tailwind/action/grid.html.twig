@@ -1,0 +1,113 @@
+{% extends ag_template('base') %}
+{% import ag_template('icons') as ag_icons %}
+{% import view.theme ~ '/_classes.html.twig' as ui %}
+{% block autogrid %}
+    <style>
+        /* The button to the top is visible while the top of the table is out of view; without support it always is. */
+        @supports (animation-timeline: view()) {
+            .autogrid-to-top {
+                visibility: hidden;
+                animation: autogrid-to-top 1ms linear both;
+                animation-timeline: --autogrid-table;
+                animation-range: exit-crossing 0% exit-crossing 1%;
+            }
+
+            @keyframes autogrid-to-top {
+                from { visibility: hidden; }
+                1%, to { visibility: visible; }
+            }
+        }
+    </style>
+    {% set hasToolbar = view.searchForm or (view.advancedFilterForm and view.advancedFilterDisplay == 'inline') %}
+    <div class="{{ hasToolbar ? 'mb-4 flex flex-wrap items-start gap-x-3 gap-y-2' }}">
+        {{ include(ag_template('grid.search')) }}
+        {{ include(ag_template('grid.advanced_filter')) }}
+    </div>
+    <div class="{{ ui.card() }}" style="view-timeline: --autogrid-table block;">
+        {# A wide table scrolls here. Its menus are popovers, which this element does not cut off. #}
+        <div class="@container overflow-x-auto">
+            <table class="w-full {{ grid.definition.htmlClasses.table|default('') }}">
+                {{ include(ag_template('grid.colgroup')) }}
+
+                {% block autogrid_grid_header %}
+                    <thead class="bg-zinc-50 text-left {{ grid.definition.htmlClasses.thead|default('') }}">
+                    <tr>
+                        {% if view.massForm %}
+                            {{ include(ag_template('grid.column_header_massaction')) }}
+                        {% endif %}
+                        {% for display in view.fields %}
+                            {% set field = display.field %}
+                            {{ include(ag_template('grid.column_header')) }}
+                        {% endfor %}
+                        {% if view.hasActionColumn %}
+                            {{ include(ag_template('grid.column_header_action')) }}
+                        {% endif %}
+                    </tr>
+                    </thead>
+                {% endblock %}
+
+                {% block autogrid_grid_footer %}
+                    <tfoot class="border-t border-zinc-200 bg-zinc-50 {{ grid.definition.htmlClasses.tfoot|default('') }}">
+                    <tr>
+                        <td colspan="{{ view.columnCount }}">
+                            {# Stays in view while a wide table scrolls. #}
+                            <div class="sticky left-0 flex w-[100cqw] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5">
+                                <div class="flex items-center gap-1 text-zinc-500">
+                                    <span>{{ 'f0ska.autogrid.total'|trans }}: <span class="font-medium text-zinc-900 tabular-nums">{{ view.pagination.count }}</span></span>
+                                    {% if not view.isEmbedded %}
+                                        <a class="autogrid-to-top {{ ui.icon_button() }} {{ grid.definition.htmlClasses.tfootBtn|default(ui.quiet()) }}"
+                                           href="#{{ grid.containerId }}"
+                                           data-turbo="false"
+                                        >{{ ag_icons.arrow_up() }}</a>
+                                    {% endif %}
+                                </div>
+                                {{ include(ag_template('grid.grid_pagination')) }}
+                                <div class="flex items-center gap-2">
+                                    {{ include(ag_template('grid.grid_number_per_page')) }}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    </tfoot>
+                {% endblock %}
+
+                {% block autogrid_grid_body %}
+                    <tbody class="{{ grid.definition.htmlClasses.tbody|default('') }}">
+                    {% if rows is empty %}
+                        {% block autogrid_grid_body_empty %}
+                            <tr class="border-t border-zinc-200">
+                                <td colspan="{{ view.columnCount }}">
+                                    <div class="sticky left-0 flex w-[100cqw] flex-col items-center gap-2 px-4 py-14 text-zinc-500">
+                                        <span class="text-2xl text-zinc-400">{{ ag_icons.search(1.5) }}</span>
+                                        {{ 'f0ska.autogrid.empty'|trans }}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endblock %}
+                    {% endif %}
+                    {% set rowClassTemplate = ag_template('grid.row_class') %}
+                    {% set massActionTemplate = ag_template('grid.column_value_massaction') %}
+                    {% set valueTemplate = ag_template('grid.column_value') %}
+                    {% set actionTemplate = ag_template('grid.column_value_action') %}
+                    {% for entity in rows %}
+                        {% block autogrid_grid_row %}
+                            <tr class="border-t border-zinc-200/70 first:border-zinc-200 hover:bg-zinc-50 {{ include(rowClassTemplate) }}">
+                                {% if view.massForm %}
+                                    {{ include(massActionTemplate) }}
+                                {% endif %}
+                                {% for display in view.fields %}
+                                    {% set field = display.field %}
+                                    {{ include(valueTemplate) }}
+                                {% endfor %}
+                                {% if view.hasActionColumn %}
+                                    {{ include(actionTemplate) }}
+                                {% endif %}
+                            </tr>
+                        {% endblock %}
+                    {% endfor %}
+                    </tbody>
+                {% endblock %}
+            </table>
+        </div>
+    </div>
+{% endblock %}

@@ -13,13 +13,13 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Attribute\Entity;
 
 use Attribute;
-use F0ska\AutoGridBundle\Attribute\AbstractAttribute;
+use F0ska\AutoGridBundle\Attribute\AttributeInterface;
 
-#[Attribute]
-class HasCustomAction extends AbstractAttribute
+#[Attribute(Attribute::TARGET_CLASS)]
+class HasCustomAction implements AttributeInterface
 {
-    public function __construct(bool $value = true)
-    {
-        parent::__construct($value);
+    public function __construct(
+        public readonly bool $value = true
+    ) {
     }
 }

@@ -1,8 +1,8 @@
 {% block autogrid_field_choice_content %}
-    {% if (labels is empty) %}
+    {% if labels is empty %}
         -
-    {% elseif (action is same as 'grid') %}
-        {{ labels|join(', ')|ag_truncate(field.view.grid_truncate) }}
+    {% elseif display.isInline %}
+        {{ labels|join(', ')|ag_truncate(display.truncate) }}
     {% elseif labels|length > 1 %}
         <ul class="list-group list-group-flush">
             {% for item in labels %}

@@ -1,9 +1,6 @@
-{% import attributes.template.icons|default(ag_template('icons')) as ag_icons %}
-{% if view.advancedFilterFormView and ag_run(agIsGranted, 'advanced_filter') %}
-    {% set advancedFilterDisplay = attributes.advanced_filter|default(false) is iterable ? attributes.advanced_filter|default({}).display|default('modal') : 'modal' %}
-    {% set advancedFilterCollapsed = attributes.advanced_filter|default(false) is iterable ? attributes.advanced_filter|default({}).collapsed|default(true) : true %}
-    {% set advancedFilterOpen = request.filter is defined or not advancedFilterCollapsed %}
-    {% if advancedFilterDisplay == 'inline' %}
+{% import ag_template('icons') as ag_icons %}
+{% if view.advancedFilterForm %}
+    {% if view.advancedFilterDisplay == 'inline' %}
         {% block autogrid_grid_advanced_filter_inline %}
             <style>
                 .autogrid-inline-details summary {
@@ -61,38 +58,42 @@
                 .autogrid-inline-details[open] summary .ag-filter-ellipsis {
                     display: none !important;
                 }
+                .autogrid-inline-details[open] + .autogrid-filter-reset {
+                    display: none !important;
+                }
                 .autogrid-inline-filter-content {
                     width: 100%;
                 }
             </style>
-            <details class="autogrid-inline-details mb-0" {% if advancedFilterOpen %}open{% endif %}>
-                <summary class="text-secondary text-decoration-none d-inline-flex align-items-center cursor-pointer autogrid-filter-link" style="gap: 0.25rem; font-size: 0.875rem;">
-                    {{ ag_icons.filter() }}
-                    <span>{{ 'f0ska.autogrid.button.advanced_filter'|trans }}<span class="ag-filter-ellipsis">...</span></span>
+            <details class="autogrid-inline-details mb-0" {% if view.isAdvancedFilterOpen %}open{% endif %}>
+                <summary class="{{ grid.state.has('filter') ? 'text-primary fw-semibold' : 'text-secondary' }} text-decoration-none d-flex align-items-center cursor-pointer autogrid-filter-link" style="gap: 0.25rem; font-size: 0.875rem;">
+                    {{ grid.state.has('filter') ? ag_icons.filter_active() : ag_icons.filter() }}
+                    <span>
+                        {{- 'f0ska.autogrid.button.advanced_filter'|trans -}}
+                        {%- if grid.state.has('filter') %} ({{ grid.state.get('filter')|length }}){% else %}<span class="ag-filter-ellipsis">...</span>{% endif -%}
+                    </span>
                 </summary>
                 <div class="autogrid-inline-filter-content p-4">
-                    {% if view.formThemes is not empty %}
-                        {% form_theme view.advancedFilterFormView with view.formThemes %}
-                    {% endif %}
+                    {% form_theme view.advancedFilterForm with view.formThemes %}
                     {% block autogrid_grid_advanced_filter_inline_form %}
-                        {{ form_start(view.advancedFilterFormView) }}
-                        {{ include(attributes.template.grid.advanced_filter_fields|default(ag_template('grid.advanced_filter_fields'))) }}
-                        {{ form_rest(view.advancedFilterFormView) }}
-                        {{ form_end(view.advancedFilterFormView) }}
+                        {{ form_start(view.advancedFilterForm) }}
+                        {{ include(ag_template('grid.advanced_filter_fields')) }}
+                        {{ form_rest(view.advancedFilterForm) }}
+                        {{ form_end(view.advancedFilterForm) }}
                     {% endblock %}
 
                     <div class="row mt-4">
                         <div class="col col-6">
                             <button type="submit"
-                                    form="{{ view.advancedFilterFormView.vars.attr.id }}"
+                                    form="{{ view.advancedFilterForm.vars.attr.id }}"
                                     class="btn btn-outline-primary w-100 m-0"
                             >
                                 {{- 'f0ska.autogrid.button.submit'|trans -}}
                             </button>
                         </div>
                         <div class="col col-6">
-                            <a class="btn btn-outline-secondary w-100 m-0 {% if request.filter is not defined %}disabled{% endif %}"
-                               href="{{ ag_run(agActionUrl, 'grid', {'filter': null}) }}"
+                            <a class="btn btn-outline-secondary w-100 m-0 {% if not grid.state.has('filter') %}disabled{% endif %}"
+                               href="{{ ag_url(grid, 'grid', {'filter': null}) }}"
                             >
                                 {{- 'f0ska.autogrid.button.reset'|trans -}}
                             </a>
@@ -100,13 +101,25 @@
                     </div>
                 </div>
             </details>
+            {% if grid.state.has('filter') %}
+                {# The open form has a button for this. #}
+                <a class="autogrid-filter-reset text-secondary text-decoration-none d-inline-flex align-items-center autogrid-filter-link"
+                   style="gap: 0.25rem; font-size: 0.875rem;"
+                   href="{{ ag_url(grid, 'grid', {'filter': null}) }}"
+                   title="{{ 'f0ska.autogrid.button.filter_reset'|trans }}"
+                   aria-label="{{ 'f0ska.autogrid.button.filter_reset'|trans }}"
+                >
+                    {{ ag_icons.filter_reset() }}
+                    <span>{{ 'f0ska.autogrid.button.reset'|trans }}</span>
+                </a>
+            {% endif %}
         {% endblock %}
     {% else %}
     {% block autogrid_grid_advanced_filter_modal %}
         <div class="modal fade"
-             id="adv{{ agId }}"
+             id="adv{{ grid.id }}"
              tabindex="-1"
-             aria-labelledby="adv{{ agId }}Label"
+             aria-labelledby="adv{{ grid.id }}Label"
              aria-hidden="true"
         >
             {% block autogrid_grid_advanced_filter_dialog %}
@@ -115,7 +128,7 @@
                         <div class="modal-content text-start">
                             {% block autogrid_grid_advanced_filter_header %}
                                 <div class="modal-header">
-                                    <h1 class="modal-title fs-5" id="adv{{ agId }}Label">
+                                    <h1 class="modal-title fs-5" id="adv{{ grid.id }}Label">
                                         {{ ag_icons.filter() }}
                                         {{ 'f0ska.autogrid.button.advanced_filter'|trans }}
                                     </h1>
@@ -126,14 +139,12 @@
                             {% block autogrid_grid_advanced_filter_body %}
                                 <div class="modal-body">
                                     <div class="container-fluid">
-                                        {% if view.formThemes is not empty %}
-                                            {% form_theme view.advancedFilterFormView with view.formThemes %}
-                                        {% endif %}
+                                        {% form_theme view.advancedFilterForm with view.formThemes %}
                                         {% block autogrid_grid_advanced_filter_form %}
-                                            {{ form_start(view.advancedFilterFormView) }}
-                                            {{ include(attributes.template.grid.advanced_filter_fields|default(ag_template('grid.advanced_filter_fields'))) }}
-                                            {{ form_rest(view.advancedFilterFormView) }}
-                                            {{ form_end(view.advancedFilterFormView) }}
+                                            {{ form_start(view.advancedFilterForm) }}
+                                            {{ include(ag_template('grid.advanced_filter_fields')) }}
+                                            {{ form_rest(view.advancedFilterForm) }}
+                                            {{ form_end(view.advancedFilterForm) }}
                                         {% endblock %}
                                     </div>
                                 </div>
@@ -146,7 +157,7 @@
                                             <div class="col col-6">
                                                 {% block autogrid_grid_advanced_filter_submit_button %}
                                                     <button type="submit"
-                                                            form="{{ view.advancedFilterFormView.vars.attr.id }}"
+                                                            form="{{ view.advancedFilterForm.vars.attr.id }}"
                                                             class="btn btn-outline-primary w-100 m-0"
                                                     >
                                                         {{- 'f0ska.autogrid.button.submit'|trans -}}
@@ -155,8 +166,8 @@
                                             </div>
                                             <div class="col col-6">
                                                 {% block autogrid_grid_advanced_filter_reset_button %}
-                                                    <a class="btn btn-outline-secondary w-100 m-0 {% if request.filter is not defined %}disabled{% endif %}"
-                                                       href="{{ ag_run(agActionUrl, 'grid', {'filter': null}) }}"
+                                                    <a class="btn btn-outline-secondary w-100 m-0 {% if not grid.state.has('filter') %}disabled{% endif %}"
+                                                       href="{{ ag_url(grid, 'grid', {'filter': null}) }}"
                                                     >
                                                         {{- 'f0ska.autogrid.button.reset'|trans -}}
                                                     </a>

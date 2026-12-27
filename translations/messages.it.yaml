@@ -22,6 +22,15 @@ f0ska:
             edit: "Modifica voce"
             view: "Visualizza voce"
             select_all: "Seleziona tutto"
+        association_search:
+            loading: "Ricerca in corso…"
+            empty: "Nessun risultato"
+            more: "Vengono mostrati solo i primi risultati. Digita altro testo per restringere la ricerca."
+            error: "La ricerca non è riuscita. Riprova."
+            clear: "Cancella"
+            remove: "Rimuovi"
+        error:
+            record_in_use: "Questa voce non può essere eliminata perché è utilizzata da altre voci."
         choice:
             yes: "Sì"
             no: "No"

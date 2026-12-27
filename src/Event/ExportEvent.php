@@ -13,10 +13,9 @@ declare(strict_types=1);
 namespace F0ska\AutoGridBundle\Event;
 
 use Doctrine\ORM\QueryBuilder;
-use F0ska\AutoGridBundle\Model\Parameters;
-use Symfony\Contracts\EventDispatcher\Event;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-final class ExportEvent extends Event
+final class ExportEvent extends AbstractGridEvent
 {
     public const EVENT_NAME = 'f0ska.autogrid.export_action';
 
@@ -25,9 +24,9 @@ final class ExportEvent extends Event
     public function __construct(
         private readonly string $code,
         private readonly QueryBuilder $queryBuilder,
-        private readonly Parameters $parameters
-    )
-    {
+        GridContext $grid
+    ) {
+        parent::__construct($grid);
     }
 
     public function getCode(): string
@@ -35,14 +34,12 @@ final class ExportEvent extends Event
         return $this->code;
     }
 
+    /**
+     * Returns a query for the entities to export, in their order; use addSelect() to select more.
+     */
     public function getQueryBuilder(): QueryBuilder
     {
         return $this->queryBuilder;
-    }
-
-    public function getParameters(): Parameters
-    {
-        return $this->parameters;
     }
 
     public function getRedirectUrl(): ?string

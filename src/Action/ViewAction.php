@@ -12,30 +12,24 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Event\EntityEvent;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\RowActionPermissionService;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
+use F0ska\AutoGridBundle\Grid\GridContext;
 
-class ViewAction extends AbstractEntityAction
+/**
+ * @internal
+ */
+final class ViewAction extends AbstractEntityAction
 {
-    public function __construct(
-        EntityBuilder $entityBuilder,
-        RowActionPermissionService $rowActionPermissionService,
-        private readonly EventDispatcherInterface $dispatcher
-    ) {
-        parent::__construct($entityBuilder, $rowActionPermissionService);
+    public function __construct(private readonly GridEventDispatcher $events)
+    {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): ActionTemplate
     {
-        $entity = $this->loadEntityForAction($parameters);
-        $event = new EntityEvent($entity, $parameters);
-        $this->dispatcher->dispatch($event, EntityEvent::VIEW_EVENT_NAME);
-        $this->dispatcher->dispatch($event, EntityEvent::VIEW_EVENT_NAME . '.' . $autoGrid->getId());
-        $autoGrid->setTemplate($parameters->getActionTemplate('view'));
-        $autoGrid->setContext($parameters->render(['entity' => $entity]));
+        $entity = $this->loadEntity($grid);
+        $this->events->dispatch(new EntityEvent($entity, $grid), EntityEvent::VIEW_EVENT_NAME);
+
+        return new ActionTemplate('action.view', ['entity' => $entity]);
     }
 }

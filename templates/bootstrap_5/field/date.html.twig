@@ -1,7 +1,7 @@
 {% block autogrid_field_date_content %}
-    {% if (value is null) %}
+    {% if value is null %}
         -
     {% else %}
-        {{ value.format(field.view.format) }}
+        {{ value.format(display.format) }}
     {% endif %}
 {% endblock %}

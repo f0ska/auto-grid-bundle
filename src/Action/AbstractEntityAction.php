@@ -12,17 +12,27 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
-use F0ska\AutoGridBundle\Builder\EntityBuilder;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\RowActionPermissionService;
+use F0ska\AutoGridBundle\Exception\GridEntityNotFoundException;
+use F0ska\AutoGridBundle\Exception\InvalidGridParameterException;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\RecordLoader;
+use Symfony\Contracts\Service\Attribute\Required;
 
+/**
+ * Action on one record that the request names.
+ */
 abstract class AbstractEntityAction extends AbstractAction
 {
-    public function __construct(
-        protected readonly EntityBuilder $entityBuilder,
-        private readonly RowActionPermissionService $rowActionPermissionService
-    ) {
+    private RecordLoader $recordLoader;
+
+    /**
+     * @internal
+     */
+    #[Required]
+    public function setRecordLoader(RecordLoader $recordLoader): void
+    {
+        $this->recordLoader = $recordLoader;
     }
 
     public function isIdRequired(): bool
@@ -30,18 +40,15 @@ abstract class AbstractEntityAction extends AbstractAction
         return true;
     }
 
-    protected function loadEntityForAction(Parameters $parameters): object
+    /**
+     * Loads the record that the state names, inside the scope of the grid and under the row rules of the action.
+     *
+     * @throws InvalidGridParameterException
+     * @throws GridEntityNotFoundException
+     * @throws GridAccessDeniedException
+     */
+    protected function loadEntity(GridContext $grid): object
     {
-        $entity = $this->entityBuilder->loadEntity($parameters);
-        $this->validateEntity($entity, $parameters);
-
-        return $entity;
-    }
-
-    protected function validateEntity(object $entity, Parameters $parameters): void
-    {
-        if (!$this->rowActionPermissionService->isGranted($this->getCode(), $entity, $parameters)) {
-            throw new GridAccessDeniedException();
-        }
+        return $this->recordLoader->load($grid);
     }
 }

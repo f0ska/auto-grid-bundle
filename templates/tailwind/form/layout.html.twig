@@ -1,0 +1,166 @@
+{% extends 'tailwind_2_layout.html.twig' %}
+
+{# Rows #}
+
+{%- block form_row -%}
+    {%- set row_class = row_class|default('mb-5 last:mb-0') -%}
+    {{- parent() -}}
+{%- endblock form_row -%}
+
+{%- block form_row_render -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock form_row_render -%}
+
+{%- block checkbox_row -%}
+    {%- set row_class = row_class|default('mb-5 last:mb-0') -%}
+    {{- parent() -}}
+{%- endblock checkbox_row -%}
+
+{%- block form_label -%}
+    {%- set label_class = label_class|default('mb-1.5 block text-sm font-medium text-zinc-700 [&.required]:after:ml-0.5 [&.required]:after:text-red-600 [&.required]:after:content-["*"]') -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block checkbox_label -%}
+    {%- set label_class = label_class|default('text-sm text-zinc-700') -%}
+    {{- block('form_label') -}}
+{%- endblock checkbox_label -%}
+
+{%- block radio_label -%}
+    {{- block('checkbox_label') -}}
+{%- endblock radio_label -%}
+
+{%- block form_help -%}
+    {%- set help_class = help_class|default('mt-1.5 text-sm text-zinc-500') -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="{{ form is rootform ? 'mb-6 space-y-1 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200 ring-inset' : 'mt-1.5 space-y-1 text-sm text-red-700' }}" role="alert">
+            {%- for error in errors -%}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{# Widgets #}
+
+{%- block widget_attributes -%}
+    {%- set widget_class = widget_class|default('block w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-3 focus:outline-indigo-500/20 disabled:bg-zinc-100 sm:text-sm') -%}
+    {%- set widget_errors_class = widget_errors_class|default('border-red-500!') -%}
+    {%- set widget_disabled_class = widget_disabled_class|default('cursor-not-allowed opacity-60') -%}
+    {{- parent() -}}
+{%- endblock widget_attributes -%}
+
+{%- block choice_widget_collapsed -%}
+    <div class="relative w-full min-w-0">
+        {%- set widget_class = widget_class|default('peer block w-full min-w-0 rounded-lg border border-zinc-300 bg-white text-base text-zinc-900 shadow-xs focus:border-indigo-500 focus:outline-3 focus:outline-indigo-500/20 disabled:bg-zinc-100 sm:text-sm ' ~ (multiple ? 'p-1.5 *:rounded *:px-2 *:py-1' : 'appearance-none truncate py-2 pr-9 pl-3')) -%}
+        {{- parent() -}}
+        {%- if not multiple -%}
+            <svg class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-zinc-500 peer-[[hidden]]:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        {%- endif -%}
+    </div>
+{%- endblock choice_widget_collapsed -%}
+
+{%- block choice_widget_expanded -%}
+    {%- set attr = attr|merge({class: attr.class|default('space-y-2')}) -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            <div class="flex items-center">
+                {{- form_widget(child) -}}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain}) -}}
+            </div>
+        {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block checkbox_widget -%}
+    {%- set widget_class = widget_class|default('mr-2 size-4 shrink-0 accent-indigo-600') -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block radio_widget -%}
+    {%- set widget_class = widget_class|default('mr-2 size-4 shrink-0 accent-indigo-600') -%}
+    {{- parent() -}}
+{%- endblock radio_widget -%}
+
+{%- block file_widget -%}
+    {%- set type = 'file' -%}
+    {%- set widget_class = widget_class|default('block w-full min-w-0 text-sm text-zinc-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-zinc-700') -%}
+    {{- block('form_widget_simple') -}}
+{%- endblock file_widget -%}
+
+{%- block range_widget -%}
+    {%- set widget_class = widget_class|default('w-full accent-indigo-600') -%}
+    {{- parent() -}}
+{%- endblock range_widget -%}
+
+{%- block color_widget -%}
+    {%- set widget_class = widget_class|default('h-10 w-16 cursor-pointer rounded-lg border border-zinc-300 bg-white p-1') -%}
+    {{- parent() -}}
+{%- endblock color_widget -%}
+
+{%- block money_widget -%}
+    {%- set parts = money_pattern|split('{{ widget }}') -%}
+    <div class="flex items-center gap-2 text-zinc-500">
+        {%- if parts[0]|trim %}<span>{{ parts[0]|trim|form_encode_currency }}</span>{% endif -%}
+        {{- block('form_widget_simple') -}}
+        {%- if parts[1]|default('')|trim %}<span>{{ parts[1]|trim|form_encode_currency }}</span>{% endif -%}
+    </div>
+{%- endblock money_widget -%}
+
+{%- block percent_widget -%}
+    {%- if symbol -%}
+        <div class="flex items-center gap-2 text-zinc-500">
+            {%- set type = type|default('text') -%}
+            {{- block('form_widget_simple') -}}<span>{{ symbol|default('%') }}</span>
+        </div>
+    {%- else -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock percent_widget -%}
+
+{%- block datetime_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- set attr = attr|merge({class: attr.class|default('flex flex-wrap gap-2')}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock datetime_widget -%}
+
+{%- block date_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- set attr = attr|merge({class: attr.class|default('flex items-center gap-2')}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock date_widget -%}
+
+{%- block time_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- set attr = attr|merge({class: attr.class|default('flex items-center gap-2')}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock time_widget -%}
+
+{%- block dateinterval_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- set table_class = table_class|default('w-full table-fixed [&_td]:pr-2 [&_td:last-child]:pr-0 [&_th]:text-left') -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock dateinterval_widget -%}
+
+{%- block submit_widget -%}
+    {%- set attr = attr|merge({class: attr.class|default('inline-flex cursor-pointer items-center justify-center rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white shadow-xs hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600')}) -%}
+    {{- parent() -}}
+{%- endblock submit_widget -%}
+
+{%- block button_widget -%}
+    {%- set attr = attr|merge({class: attr.class|default('inline-flex cursor-pointer items-center justify-center rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 shadow-xs ring-1 ring-zinc-300 ring-inset hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600')}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}

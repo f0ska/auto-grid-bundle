@@ -1,0 +1,7 @@
+{% block autogrid_field_binary_content %}
+    {% if value is null or value is same as '' %}
+        -
+    {% else %}
+        {{ size }}
+    {% endif %}
+{% endblock %}

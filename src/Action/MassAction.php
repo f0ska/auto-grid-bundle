@@ -12,42 +12,53 @@ declare(strict_types=1);
 
 namespace F0ska\AutoGridBundle\Action;
 
+use F0ska\AutoGridBundle\Event\GridEventDispatcher;
 use F0ska\AutoGridBundle\Event\MassEvent;
 use F0ska\AutoGridBundle\Exception\GridAccessDeniedException;
-use F0ska\AutoGridBundle\Model\AutoGrid;
-use F0ska\AutoGridBundle\Model\Parameters;
-use F0ska\AutoGridBundle\Service\FormFacade;
+use F0ska\AutoGridBundle\Form\EntityFormBuilder;
+use F0ska\AutoGridBundle\Grid\GridContext;
+use F0ska\AutoGridBundle\Query\RecordLoader;
+use F0ska\AutoGridBundle\Request\GridUrlGenerator;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class MassAction extends AbstractAction
+/**
+ * @internal
+ */
+final class MassAction extends AbstractAction
 {
     public function __construct(
-        private readonly FormFacade $formFacade,
+        private readonly RecordLoader $recordLoader,
+        private readonly EntityFormBuilder $formBuilder,
         private readonly RequestStack $requestStack,
-        private readonly EventDispatcherInterface $dispatcher
+        private readonly GridEventDispatcher $events,
+        private readonly GridUrlGenerator $urlGenerator
     ) {
     }
 
-    public function execute(AutoGrid $autoGrid, Parameters $parameters): void
+    public function execute(GridContext $grid): RedirectResponse
     {
-        $request = $this->requestStack->getCurrentRequest();
-        $form = $this->formFacade->buildMassActionForm($parameters);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $code = $form->get('code')->getData();
-            $ids = array_map('intval', $form->get('ids')->getData());
-            $event = new MassEvent($code, $ids, $parameters);
-            $this->dispatcher->dispatch($event, MassEvent::EVENT_NAME);
-            $this->dispatcher->dispatch($event, MassEvent::EVENT_NAME . '.' . $code);
-            $this->dispatcher->dispatch($event, MassEvent::EVENT_NAME . '.' . $autoGrid->getId());
-            $url = $event->getRedirectUrl() ?? $parameters->actionUrl('grid');
-            $autoGrid->setResponse(new RedirectResponse($url));
-            return;
+        $form = $this->formBuilder->buildMassActionForm($grid) ?? throw new GridAccessDeniedException();
+        $form->handleRequest($this->requestStack->getCurrentRequest());
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            throw new GridAccessDeniedException();
         }
 
-        throw new GridAccessDeniedException();
+        $code = $form->get('code')->getData();
+        $ids = $this->recordLoader->findGrantedIdentifiers(
+            $grid,
+            array_values($form->get('ids')->getData()),
+            'mass',
+            $code
+        );
+        if ($ids === []) {
+            throw new GridAccessDeniedException(
+                'The action is not available for any of the selected records.'
+            );
+        }
+        $event = new MassEvent($code, $ids, $grid);
+        $this->events->dispatch($event, MassEvent::EVENT_NAME, $code);
+
+        return new RedirectResponse($event->getRedirectUrl() ?? $this->urlGenerator->generate($grid, 'grid'));
     }
 }

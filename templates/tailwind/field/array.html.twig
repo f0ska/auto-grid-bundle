@@ -1,0 +1,13 @@
+{% block autogrid_field_array_content %}
+    {% if value is null or value is empty %}
+        -
+    {% elseif display.isInline %}
+        {{ value|join(', ')|ag_truncate(display.truncate) }}
+    {% else %}
+        <ul class="list-disc space-y-1 pl-4 marker:text-zinc-400">
+            {% for item in value %}
+                <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
